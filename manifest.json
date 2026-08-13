@@ -1,0 +1,14 @@
+{
+  "name": "Voice Circle Draw",
+  "short_name": "Voice Circle",
+  "description": "목소리의 크기와 높낮이로 원형 브러시를 조절하는 모바일 드로잉 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#111318",
+  "orientation": "any",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
