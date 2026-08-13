@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#111318">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Voice Circle Draw</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="undo">실행 취소</button>
+    <button id="clear">전체 지우기</button>
+    <button id="save">PNG 저장</button>
+    <button id="mic">마이크 중지</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="canvas"></canvas>
+    <div id="cursor"></div>
+    <div id="status">마이크 대기</div>
+    <div id="preview"><i></i><span>브러시 미리보기</span></div>
+  </main>
+
+  <footer>
+    <div class="meters">
+      <label>음량 <progress id="volumeBar" max="100" value="0"></progress><b id="volumeText">0%</b></label>
+      <label>음높이 <progress id="pitchBar" max="100" value="0"></progress><b id="pitchText">—</b></label>
+    </div>
+    <details>
+      <summary>민감도·테스트 설정</summary>
+      <div class="settings">
+        <label>음성 문턱 <input id="threshold" type="range" min="1" max="20" value="5"><output>5</output></label>
+        <label>최소 크기 <input id="minSize" type="range" min="3" max="30" value="7"><output>7</output></label>
+        <label>최대 크기 <input id="maxSize" type="range" min="25" max="120" value="72"><output>72</output></label>
+        <button id="demoToggle">컴퓨터용 수동 테스트 켜기</button>
+        <label class="demo hidden">가상 음량 <input id="demoVolume" type="range" min="0" max="100" value="55"><output>55</output></label>
+        <label class="demo hidden">가상 음높이 <input id="demoPitch" type="range" min="80" max="800" value="220"><output>220</output></label>
+      </div>
+    </details>
+  </footer>
+</div>
+
+<div id="startLayer">
+  <section>
+    <h1>Voice Circle Draw</h1>
+    <p>손가락은 위치를 정하고, 사람의 목소리는 원형 브러시를 켭니다.</p>
+    <p>목소리 크기는 원의 크기, 음높이는 색상으로 반영됩니다. 터치하지 않으면 미리보기만 변합니다.</p>
+    <p>마이크 소리는 기기 안에서만 분석하며 녹음하거나 전송하지 않습니다.</p>
+    <button id="startMic">마이크 허용하고 시작</button>
+    <button id="startDemo">마이크 없이 수동 테스트</button>
+    <p id="error"></p>
+  </section>
+</div>
+
+<script src="pitch.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
