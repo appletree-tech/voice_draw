@@ -17,6 +17,20 @@
   const demoPitch = $("demoPitch");
   const median = PitchDetector.createMedian(3);
 
+  const COLOR_MIN_HZ = 80;
+  const COLOR_WHITE_HZ = 750;
+  const COLOR_MAX_HZ = 800;
+  const COLOR_STOPS = [
+    { t: 0.00, rgb: [8, 8, 8] },
+    { t: 0.17, rgb: [23, 59, 143] },
+    { t: 0.34, rgb: [0, 167, 199] },
+    { t: 0.50, rgb: [34, 166, 91] },
+    { t: 0.66, rgb: [243, 211, 59] },
+    { t: 0.80, rgb: [230, 75, 60] },
+    { t: 0.91, rgb: [217, 108, 203] },
+    { t: 1.00, rgb: [255, 255, 255] }
+  ];
+
   let dpr = 1;
   let audioContext = null;
   let stream = null;
@@ -36,8 +50,68 @@
   let currentPitch = null;
   let currentClarity = 0;
   let brushSize = 18;
-  let brushColor = "hsl(220 86% 54%)";
+  let brushColor = "rgb(23 59 143)";
+  let brushIsGold = false;
+  let goldPattern = null;
   const undoStack = [];
+
+  function createGoldPattern() {
+    const tile = document.createElement("canvas");
+    const size = 128;
+    tile.width = size;
+    tile.height = size;
+    const tileCtx = tile.getContext("2d");
+
+    const gradient = tileCtx.createLinearGradient(0, 0, size, size);
+    gradient.addColorStop(0, "#8f6711");
+    gradient.addColorStop(.20, "#d4af37");
+    gradient.addColorStop(.43, "#f6da72");
+    gradient.addColorStop(.62, "#b8871b");
+    gradient.addColorStop(.82, "#f4cf54");
+    gradient.addColorStop(1, "#9f7412");
+    tileCtx.fillStyle = gradient;
+    tileCtx.fillRect(0, 0, size, size);
+
+    let seed = 14827;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const flecks = [
+      "#fff8d8",
+      "#ffe993",
+      "#f7ca45",
+      "#c59018",
+      "#7c5507"
+    ];
+
+    for (let i = 0; i < 210; i++) {
+      const x = random() * size;
+      const y = random() * size;
+      const radius = .35 + random() * 1.45;
+      tileCtx.fillStyle = flecks[Math.floor(random() * flecks.length)];
+      tileCtx.beginPath();
+      tileCtx.arc(x, y, radius, 0, Math.PI * 2);
+      tileCtx.fill();
+    }
+
+    tileCtx.strokeStyle = "rgba(255,255,245,.92)";
+    tileCtx.lineWidth = 1;
+    for (let i = 0; i < 10; i++) {
+      const x = 5 + random() * (size - 10);
+      const y = 5 + random() * (size - 10);
+      const arm = 2 + random() * 3;
+      tileCtx.beginPath();
+      tileCtx.moveTo(x - arm, y);
+      tileCtx.lineTo(x + arm, y);
+      tileCtx.moveTo(x, y - arm);
+      tileCtx.lineTo(x, y + arm);
+      tileCtx.stroke();
+    }
+
+    return ctx.createPattern(tile, "repeat");
+  }
 
   function fitCanvas(preserve = true) {
     const old = preserve && canvas.width ? document.createElement("canvas") : null;
@@ -56,6 +130,7 @@
     ctx.fillStyle = "#f7f8fa";
     ctx.fillRect(0, 0, rect.width, rect.height);
     if (old) ctx.drawImage(old, 0, 0, old.width, old.height, 0, 0, rect.width, rect.height);
+    goldPattern = createGoldPattern();
   }
 
   function snapshot() {
@@ -91,26 +166,72 @@
     return outMin + (outMax - outMin) * t;
   }
 
-  function pitchColor(pitch) {
-    const safe = clamp(pitch || 80, 80, 800);
-    const t = Math.log(safe / 80) / Math.log(10);
-    return `hsl(${(245 - 245 * t).toFixed(1)} 86% 54%)`;
+  function interpolateRgb(from, to, t) {
+    return from.map((value, index) => Math.round(value + (to[index] - value) * t));
+  }
+
+  function colorAt(t) {
+    const safeT = clamp(t, 0, 1);
+    for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
+      const left = COLOR_STOPS[i];
+      const right = COLOR_STOPS[i + 1];
+      if (safeT <= right.t) {
+        const local = (safeT - left.t) / (right.t - left.t);
+        const [r, g, b] = interpolateRgb(left.rgb, right.rgb, local);
+        return `rgb(${r} ${g} ${b})`;
+      }
+    }
+    return "rgb(255 255 255)";
+  }
+
+  function pitchStyle(pitch) {
+    const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_MAX_HZ);
+    if (safe >= COLOR_WHITE_HZ) {
+      return { color: "#d4af37", isGold: true };
+    }
+    const t = Math.log(safe / COLOR_MIN_HZ) /
+      Math.log(COLOR_WHITE_HZ / COLOR_MIN_HZ);
+    return { color: colorAt(t), isGold: false };
+  }
+
+  function setBrushStyleFromPitch(pitch) {
+    const style = pitchStyle(pitch);
+    brushColor = style.color;
+    brushIsGold = style.isGold;
+  }
+
+  function setPreviewStyle(element, active) {
+    if (!active) {
+      element.style.background = "transparent";
+      return;
+    }
+    if (brushIsGold) {
+      element.style.background = [
+        "radial-gradient(circle at 28% 24%, rgba(255,255,245,.96) 0 2%, transparent 3%)",
+        "radial-gradient(circle at 68% 62%, rgba(255,244,172,.95) 0 3%, transparent 4%)",
+        "radial-gradient(circle at 42% 78%, rgba(124,85,7,.85) 0 2%, transparent 3%)",
+        "linear-gradient(135deg, #8f6711, #f6da72 38%, #b8871b 65%, #f4cf54)"
+      ].join(",");
+    } else {
+      element.style.background = brushColor;
+    }
   }
 
   function updateVisuals() {
     const volume = clamp((currentRms - .012) / .22, 0, 1);
     if (voiceActive) {
       brushSize = map(volume, 0, 1, Number(minSize.value), Number(maxSize.value));
-      if (currentPitch && currentClarity >= .48) brushColor = pitchColor(currentPitch);
+      if (currentPitch && currentClarity >= .48) setBrushStyleFromPitch(currentPitch);
     }
 
     for (const element of [previewCircle, cursor]) {
       element.style.width = brushSize + "px";
       element.style.height = brushSize + "px";
     }
-    previewCircle.style.background = brushColor;
+
+    setPreviewStyle(previewCircle, true);
     previewCircle.style.opacity = voiceActive ? "1" : ".62";
-    cursor.style.background = voiceActive ? brushColor : "transparent";
+    setPreviewStyle(cursor, voiceActive);
     cursor.style.borderColor = voiceActive ? "rgba(0,0,0,.45)" : brushColor;
 
     const volumePct = Math.round(volume * 100);
@@ -248,7 +369,7 @@
 
   function stamp(p) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = brushColor;
+    ctx.fillStyle = brushIsGold && goldPattern ? goldPattern : brushColor;
     ctx.beginPath();
     ctx.arc(p.x, p.y, Math.max(1, brushSize / 2), 0, Math.PI * 2);
     ctx.fill();
