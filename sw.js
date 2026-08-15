@@ -1,4 +1,4 @@
-const CACHE = "voice-circle-v10-color-modes";
+const CACHE = "voice-circle-v11-toolbar-icons";
 const ASSETS = ["./","./index.html","./style.css","./pitch.js","./app.js","./manifest.json","./icon.svg"];
 
 self.addEventListener("install", event => {
