@@ -15,8 +15,13 @@
   const maxSize = $("maxSize");
   const demoVolume = $("demoVolume");
   const demoPitch = $("demoPitch");
+  const colorMode = $("colorMode");
+  const colorModeOutput = $("colorModeOutput");
+  const startColorModeInputs = [...document.querySelectorAll('input[name="startColorMode"]')];
   const median = PitchDetector.createMedian(5);
 
+  const COLOR_MODE_CONTINUOUS = "continuous";
+  const COLOR_MODE_SIMPLE = "simple";
   const COLOR_SMOOTHING = .20;
   const GOLD_ENTER_HZ = 750;
   const GOLD_EXIT_HZ = 720;
@@ -35,6 +40,16 @@
     { t: 0.91, rgb: [217, 108, 203] },
     { t: 1.00, rgb: [255, 255, 255] }
   ];
+  const SIMPLE_COLOR_BANDS = [
+    { max: 96, color: "rgb(8 8 8)" },
+    { max: 141, color: "rgb(23 59 143)" },
+    { max: 204, color: "rgb(0 167 199)" },
+    { max: 293, color: "rgb(34 166 91)" },
+    { max: 410, color: "rgb(243 211 59)" },
+    { max: 542, color: "rgb(230 75 60)" },
+    { max: 678, color: "rgb(217 108 203)" },
+    { max: 749, color: "rgb(255 255 255)" }
+  ];
 
   let dpr = 1;
   let audioContext = null;
@@ -44,6 +59,7 @@
   let micRunning = false;
   let demoMode = false;
   let lastPitchAt = 0;
+  let activeColorMode = COLOR_MODE_CONTINUOUS;
 
   let touching = false;
   let touchPoint = { x: 0, y: 0 };
@@ -193,9 +209,18 @@
     return "rgb(255 255 255)";
   }
 
+  function simpleColorAt(pitch) {
+    const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_WHITE_HZ - 1);
+    const band = SIMPLE_COLOR_BANDS.find(item => safe <= item.max);
+    return band?.color || SIMPLE_COLOR_BANDS.at(-1).color;
+  }
+
   function pitchStyle(pitch, isGold = false) {
     if (isGold) return { color: "#d4af37", isGold: true };
     const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_WHITE_HZ);
+    if (activeColorMode === COLOR_MODE_SIMPLE) {
+      return { color: simpleColorAt(safe), isGold: false };
+    }
     const t = Math.log(safe / COLOR_MIN_HZ) /
       Math.log(COLOR_WHITE_HZ / COLOR_MIN_HZ);
     return { color: colorAt(t), isGold: false };
@@ -250,6 +275,21 @@
     brushIsGold = style.isGold;
   }
 
+  function setColorMode(mode) {
+    activeColorMode = mode === COLOR_MODE_SIMPLE ? COLOR_MODE_SIMPLE : COLOR_MODE_CONTINUOUS;
+    colorMode.value = activeColorMode;
+    colorModeOutput.textContent = activeColorMode === COLOR_MODE_SIMPLE ? "단순" : "다채로움";
+    startColorModeInputs.forEach(input => {
+      input.checked = input.value === activeColorMode;
+    });
+    resetColorTracking();
+    setBrushStyleFromPitch(currentPitch || 220);
+  }
+
+  function selectedStartColorMode() {
+    return startColorModeInputs.find(input => input.checked)?.value || COLOR_MODE_CONTINUOUS;
+  }
+
   function setPreviewStyle(element, active) {
     if (!active) {
       element.style.background = "transparent";
@@ -296,7 +336,8 @@
       $("pitchBar").value = 0;
       $("pitchText").textContent = "—";
     }
-    status.textContent = voiceActive ? `목소리 감지 · ${Math.round(brushSize)}px` : micRunning ? "목소리 없음" : demoMode ? "수동 테스트" : "마이크 대기";
+    const modeText = activeColorMode === COLOR_MODE_SIMPLE ? "단순" : "다채로운";
+    status.textContent = voiceActive ? `${modeText} · 목소리 감지 · ${Math.round(brushSize)}px` : micRunning ? `${modeText} · 목소리 없음` : demoMode ? `${modeText} · 수동 테스트` : `${modeText} · 마이크 대기`;
   }
 
   function likelyVoice(level, pitch, clarity) {
@@ -487,8 +528,14 @@
   stage.addEventListener("pointercancel", endTouch);
   stage.addEventListener("contextmenu", event => event.preventDefault());
 
-  $("startMic").onclick = startMicrophone;
-  $("startDemo").onclick = () => setDemo(true);
+  $("startMic").onclick = () => {
+    setColorMode(selectedStartColorMode());
+    startMicrophone();
+  };
+  $("startDemo").onclick = () => {
+    setColorMode(selectedStartColorMode());
+    setDemo(true);
+  };
   $("mic").onclick = () => micRunning ? stopMicrophone() : startLayer.classList.remove("hidden");
   $("demoToggle").onclick = () => setDemo(!demoMode);
   $("undo").onclick = () => { const previous = undoStack.pop(); if (previous) restore(previous); };
@@ -500,8 +547,15 @@
     link.click();
   };
 
+  colorMode.addEventListener("change", () => setColorMode(colorMode.value));
+  startColorModeInputs.forEach(input => {
+    input.addEventListener("change", () => {
+      if (input.checked) setColorMode(input.value);
+    });
+  });
+
   document.querySelectorAll(".settings label").forEach(label => {
-    const input = label.querySelector("input");
+    const input = label.querySelector('input[type="range"]');
     const output = label.querySelector("output");
     if (!input || !output) return;
     const update = () => output.textContent = input.value;
@@ -522,6 +576,7 @@
 
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   fitCanvas(false);
+  setColorMode(COLOR_MODE_CONTINUOUS);
   updateDemoUi();
   requestAnimationFrame(audioLoop);
 })();
