@@ -1,5 +1,5 @@
-const CACHE = "voice-circle-v11-toolbar-icons";
-const ASSETS = ["./","./index.html","./style.css","./pitch.js","./app.js","./manifest.json","./icon.svg"];
+const CACHE = "voice-circle-v12-mic-resume";
+const ASSETS = ["./","./index.html","./style.css","./mic-session.js","./pitch.js","./app.js","./manifest.json","./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
