@@ -47,6 +47,11 @@
   let complete = false;
   let hintTimer = null;
 
+  // 손가락을 뗀 뒤 이어서 시작할 마지막 색칠 지점.
+  let hasProgress = false;
+  let liftPaused = false;
+  let resumePoint = null;
+
   // 소리가 끊긴 동안에는 실제 손가락 이동을 무시하고,
   // 마지막으로 칠한 가상 커서 위치를 보존한다.
   let resumeMode = false;
@@ -184,10 +189,17 @@
     virtualPoint = null;
   }
 
+  function resetProgress() {
+    hasProgress = false;
+    liftPaused = false;
+    resumePoint = geometry?.start ? { ...geometry.start } : null;
+  }
+
   function resetAttempt(clear = true) {
     runActive = false;
     complete = false;
     resetResumeControl();
+    resetProgress();
     if (clear) window.SoundDraw.clearCanvas(false);
     showHint("커서를 초록점에 맞추세요");
   }
@@ -205,6 +217,7 @@
     startLayer.classList.add("hidden");
     window.SoundDraw.clearCanvas(false);
     drawCourse();
+    resetProgress();
     showHint("커서를 초록점에 맞추세요");
     const started = await window.SoundDraw.startMicrophone();
     if (!started) {
@@ -251,6 +264,7 @@
   function showSuccess() {
     complete = true;
     runActive = false;
+    liftPaused = false;
     resetResumeControl();
     showHint("도착!", "success", 900);
     gameResultText.textContent = `${activeCourse.id} 코스를 완주했어요.`;
@@ -263,6 +277,7 @@
     runActive = false;
     complete = false;
     resetResumeControl();
+    resetProgress();
     document.body.classList.remove("gameMode");
     courseMenu.classList.add("hidden");
     coursePicker.classList.add("hidden");
@@ -277,33 +292,62 @@
     deactivate,
     onPointerDown(point, brushSize) {
       if (!activeCourse || !geometry || complete) return !complete;
+
+      if (liftPaused && hasProgress && resumePoint) {
+        const resumeTolerance = Math.max(22, brushSize * .75);
+        if (distance(point, resumePoint) > resumeTolerance) {
+          showHint("마지막으로 색칠한 끝부분을 터치하세요", "warning", 1500);
+          flashCourse();
+          return false;
+        }
+
+        // 이어 그릴 때는 실제 터치 좌표를 마지막 색칠 지점에 맞춘다.
+        point.x = resumePoint.x;
+        point.y = resumePoint.y;
+        runActive = true;
+        liftPaused = false;
+        resetResumeControl();
+        showHint("마지막 지점부터 이어서 진행하세요", "", 1300);
+        return true;
+      }
+
       const startTolerance = geometry.markerRadius + Math.max(8, brushSize * .25);
       if (distance(point, geometry.start) > startTolerance) {
         showHint("커서를 초록점에 맞추고 시작하세요", "warning", 1300);
         flashCourse();
         return false;
       }
+
+      point.x = geometry.start.x;
+      point.y = geometry.start.y;
       window.SoundDraw.clearCanvas(false);
       runActive = true;
       complete = false;
       resetResumeControl();
+      resetProgress();
       showHint("소리 크기를 조절하며 빨간점까지 이동하세요", "", 1800);
       return true;
     },
     canDraw(point, brushSize) {
       if (!activeCourse) return true;
       if (!runActive || complete || !geometry) return false;
+
       const brushRadius = brushSize / 2;
       const safeRadius = geometry.corridorWidth / 2 - brushRadius;
       if (safeRadius < 2 || distanceToCourse(point) > safeRadius + 2) {
         runActive = false;
         resetResumeControl();
+        resetProgress();
         window.SoundDraw.cancelStroke();
         window.SoundDraw.clearCanvas(false);
         showHint("벽에 닿았어요. 초록점에서 다시 시작하세요", "warning", 1800);
         flashCourse();
         return false;
       }
+
+      hasProgress = true;
+      resumePoint = { ...point };
+
       const goalTolerance = geometry.markerRadius + Math.max(5, brushRadius * .35);
       if (distance(point, geometry.goal) <= goalTolerance) {
         showSuccess();
@@ -312,11 +356,16 @@
     },
     onPointerUp() {
       if (!activeCourse || complete) return;
-      if (runActive) {
-        runActive = false;
-        resetResumeControl();
-        window.SoundDraw.clearCanvas(false);
-        showHint("손을 떼었어요. 초록점에서 다시 시작하세요", "warning", 1500);
+      if (!runActive) return;
+
+      runActive = false;
+      resetResumeControl();
+      if (hasProgress && resumePoint) {
+        liftPaused = true;
+        showHint("마지막으로 색칠한 끝부분을 터치해 이어가세요", "", 2200);
+      } else {
+        liftPaused = false;
+        showHint("커서를 초록점에 맞추세요", "warning", 1500);
       }
     },
     onClear() {
@@ -390,7 +439,7 @@
       if (previousVoiceActive && !state.voiceActive) {
         resumeMode = true;
         rawPointer = null;
-        virtualPoint = { ...state.touchPoint };
+        virtualPoint = resumePoint ? { ...resumePoint } : { ...state.touchPoint };
         showHint("소리가 멈췄어요. 마지막 지점에서 이어집니다", "", 1300);
       }
     } else {
@@ -422,8 +471,12 @@
   });
 
   addEventListener("sounddraw:resize", () => {
-    if (activeCourse) drawCourse();
-    else resizeCourseCanvas();
+    if (activeCourse) {
+      drawCourse();
+      if (!hasProgress) resumePoint = { ...geometry.start };
+    } else {
+      resizeCourseCanvas();
+    }
   });
   resizeCourseCanvas();
 })();
