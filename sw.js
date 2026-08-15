@@ -1,12 +1,12 @@
-const CACHE = "sound-draw-v20-narrow-corridors";
+const CACHE = "sound-draw-v21-tighter-corridors";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=20",
-  "./pitch.js?v=20",
-  "./app.js?v=20",
-  "./maze-game.js?v=20",
-  "./manifest.json?v=20",
+  "./style.css?v=21",
+  "./pitch.js?v=21",
+  "./app.js?v=21",
+  "./maze-game.js?v=21",
+  "./manifest.json?v=21",
   "./icon.svg"
 ];
 
