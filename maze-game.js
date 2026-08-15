@@ -31,14 +31,14 @@
   };
 
   const COURSES = [
-    { id: "ㄱ", level: "쉬움", width: .27, points: line([12,12],[88,12],[88,88]) },
-    { id: "ㄴ", level: "쉬움", width: .26, points: line([12,12],[12,88],[88,88]) },
-    { id: "ㄷ", level: "쉬움", width: .25, points: line([88,12],[12,12],[12,88],[88,88]) },
-    { id: "ㄹ", level: "보통", width: .225, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
-    { id: "ㅁ", level: "보통", width: .23, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
-    { id: "ㅂ", level: "어려움", width: .215, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
-    { id: "ㅅ", level: "어려움", width: .205, points: line([55,8],[12,90],[50,56],[90,90]) },
-    { id: "ㅇ", level: "어려움", width: .215, points: circleCourse() }
+    { id: "ㄱ", level: "쉬움", width: .235, points: line([12,12],[88,12],[88,88]) },
+    { id: "ㄴ", level: "쉬움", width: .225, points: line([12,12],[12,88],[88,88]) },
+    { id: "ㄷ", level: "쉬움", width: .215, points: line([88,12],[12,12],[12,88],[88,88]) },
+    { id: "ㄹ", level: "보통", width: .195, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
+    { id: "ㅁ", level: "보통", width: .20, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
+    { id: "ㅂ", level: "어려움", width: .185, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
+    { id: "ㅅ", level: "어려움", width: .175, points: line([55,8],[12,90],[50,56],[90,90]) },
+    { id: "ㅇ", level: "어려움", width: .185, points: circleCourse() }
   ];
 
   let activeCourse = null;
@@ -89,7 +89,7 @@
       x: x + px / 100 * size,
       y: y + py / 100 * size
     }));
-    const corridorWidth = clamp(size * course.width, 62, 100);
+    const corridorWidth = clamp(size * course.width, 54, 86);
     const markerRadius = clamp(corridorWidth * .32, 18, 28);
     const segments = [];
     let totalLength = 0;
