@@ -49,7 +49,7 @@
   let currentRms = 0;
   let currentPitch = null;
   let currentClarity = 0;
-  let brushSize = 18;
+  let brushSize = 12;
   let brushColor = "rgb(23 59 143)";
   let brushIsGold = false;
   let goldPattern = null;
@@ -220,7 +220,9 @@
   function updateVisuals() {
     const volume = clamp((currentRms - .012) / .22, 0, 1);
     if (voiceActive) {
-      brushSize = map(volume, 0, 1, Number(minSize.value), Number(maxSize.value));
+      const shapedVolume = Math.pow(volume, 1.5);
+      const targetSize = map(shapedVolume, 0, 1, Number(minSize.value), Number(maxSize.value));
+      brushSize += (targetSize - brushSize) * .25;
       if (currentPitch && currentClarity >= .48) setBrushStyleFromPitch(currentPitch);
     }
 
