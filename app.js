@@ -15,7 +15,12 @@
   const maxSize = $("maxSize");
   const demoVolume = $("demoVolume");
   const demoPitch = $("demoPitch");
-  const median = PitchDetector.createMedian(3);
+  const median = PitchDetector.createMedian(5);
+
+  const COLOR_SMOOTHING = .20;
+  const GOLD_ENTER_HZ = 750;
+  const GOLD_EXIT_HZ = 720;
+  const OCTAVE_CONFIRMATIONS = 3;
 
   const COLOR_MIN_HZ = 80;
   const COLOR_WHITE_HZ = 750;
@@ -52,6 +57,10 @@
   let brushSize = 12;
   let brushColor = "rgb(23 59 143)";
   let brushIsGold = false;
+  let colorPitch = null;
+  let goldActive = false;
+  let octaveCandidate = null;
+  let octaveCandidateCount = 0;
   let goldPattern = null;
   const undoStack = [];
 
@@ -184,18 +193,59 @@
     return "rgb(255 255 255)";
   }
 
-  function pitchStyle(pitch) {
-    const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_MAX_HZ);
-    if (safe >= COLOR_WHITE_HZ) {
-      return { color: "#d4af37", isGold: true };
-    }
+  function pitchStyle(pitch, isGold = false) {
+    if (isGold) return { color: "#d4af37", isGold: true };
+    const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_WHITE_HZ);
     const t = Math.log(safe / COLOR_MIN_HZ) /
       Math.log(COLOR_WHITE_HZ / COLOR_MIN_HZ);
     return { color: colorAt(t), isGold: false };
   }
 
+  function resetColorTracking() {
+    colorPitch = null;
+    goldActive = false;
+    octaveCandidate = null;
+    octaveCandidateCount = 0;
+  }
+
+  function isOctaveLikeJump(from, to) {
+    if (!from || !to) return false;
+    const ratio = to / from;
+    return (ratio >= 1.8 && ratio <= 2.2) ||
+      (ratio >= .45 && ratio <= .56);
+  }
+
+  function stabilizeColorPitch(pitch) {
+    const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_MAX_HZ);
+    if (colorPitch === null) {
+      colorPitch = safe;
+      return colorPitch;
+    }
+
+    if (isOctaveLikeJump(colorPitch, safe)) {
+      const sameCandidate = octaveCandidate !== null &&
+        Math.abs(safe - octaveCandidate) / octaveCandidate < .08;
+      octaveCandidate = safe;
+      octaveCandidateCount = sameCandidate ? octaveCandidateCount + 1 : 1;
+      if (octaveCandidateCount < OCTAVE_CONFIRMATIONS) return colorPitch;
+    } else {
+      octaveCandidate = null;
+      octaveCandidateCount = 0;
+    }
+
+    colorPitch += (safe - colorPitch) * COLOR_SMOOTHING;
+    return colorPitch;
+  }
+
   function setBrushStyleFromPitch(pitch) {
-    const style = pitchStyle(pitch);
+    const stablePitch = stabilizeColorPitch(pitch);
+    if (goldActive) {
+      if (stablePitch <= GOLD_EXIT_HZ) goldActive = false;
+    } else if (stablePitch >= GOLD_ENTER_HZ) {
+      goldActive = true;
+    }
+
+    const style = pitchStyle(stablePitch, goldActive);
     brushColor = style.color;
     brushIsGold = style.isGold;
   }
@@ -292,6 +342,8 @@
       median.reset();
     }
 
+    if (!voiceActive && previousVoiceActive) resetColorTracking();
+
     updateVisuals();
 
     if (!voiceActive) {
@@ -341,6 +393,7 @@
     voiceActive = false;
     currentPitch = null;
     median.reset();
+    resetColorTracking();
     audioContext?.close().catch(() => {});
     audioContext = null;
     $("mic").textContent = "마이크 시작";
