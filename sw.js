@@ -1,5 +1,5 @@
-const CACHE = "voice-circle-v13-direct-mic-resume";
-const ASSETS = ["./","./index.html","./style.css","./pitch.js","./app.js","./mic-session.js","./mic-toggle-ui-fix.js","./manifest.json","./icon.svg"];
+const CACHE = "voice-circle-v14-touch-offset";
+const ASSETS = ["./","./index.html","./style.css","./pitch.js","./app.js","./mic-session.js","./mic-toggle-ui-fix.js","./touch-offset.js","./manifest.json","./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
