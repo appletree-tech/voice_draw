@@ -22,7 +22,7 @@
   <main id="stage">
     <canvas id="canvas"></canvas>
     <div id="cursor"></div>
-    <div id="status">마이크 대기</div>
+    <div id="status">다채로운 · 마이크 대기</div>
     <div id="preview"><i></i><span>브러시 미리보기</span></div>
   </main>
 
@@ -34,6 +34,13 @@
     <details>
       <summary>민감도·테스트 설정</summary>
       <div class="settings">
+        <label>색상 모드
+          <select id="colorMode">
+            <option value="continuous">다채로운 색상</option>
+            <option value="simple">단순 색상</option>
+          </select>
+          <output id="colorModeOutput">다채로움</output>
+        </label>
         <label>음성 문턱 <input id="threshold" type="range" min="1" max="20" value="5"><output>5</output></label>
         <label>최소 크기 <input id="minSize" type="range" min="3" max="30" value="4"><output>4</output></label>
         <label>최대 크기 <input id="maxSize" type="range" min="25" max="120" value="46"><output>46</output></label>
@@ -50,6 +57,25 @@
     <h1>Voice Circle Draw</h1>
     <p>손가락은 위치를 정하고, 사람의 목소리는 원형 브러시를 켭니다.</p>
     <p>목소리 크기는 원의 크기, 음높이는 색상으로 반영됩니다. 터치하지 않으면 미리보기만 변합니다.</p>
+
+    <fieldset class="modePicker">
+      <legend>색상 방식 선택</legend>
+      <label class="modeCard">
+        <input type="radio" name="startColorMode" value="continuous" checked>
+        <span>
+          <b>다채로운 색상</b>
+          <small>음높이에 따라 중간색까지 부드럽게 이어집니다.</small>
+        </span>
+      </label>
+      <label class="modeCard">
+        <input type="radio" name="startColorMode" value="simple">
+        <span>
+          <b>단순 색상</b>
+          <small>검정·파랑·청록·초록·노랑·빨강·분홍·흰색이 단계적으로 바뀝니다.</small>
+        </span>
+      </label>
+    </fieldset>
+
     <p>마이크 소리는 기기 안에서만 분석하며 녹음하거나 전송하지 않습니다.</p>
     <button id="startMic">마이크 허용하고 시작</button>
     <button id="startDemo">마이크 없이 수동 테스트</button>
