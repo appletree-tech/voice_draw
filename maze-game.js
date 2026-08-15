@@ -173,7 +173,7 @@
     runActive = false;
     complete = false;
     if (clear) window.SoundDraw.clearCanvas(false);
-    showHint("초록점에서 시작하세요");
+    showHint("커서를 초록점에 맞추세요");
   }
 
   async function selectCourse(courseId) {
@@ -188,7 +188,7 @@
     startLayer.classList.add("hidden");
     window.SoundDraw.clearCanvas(false);
     drawCourse();
-    showHint("초록점에서 시작하세요");
+    showHint("커서를 초록점에 맞추세요");
     const started = await window.SoundDraw.startMicrophone();
     if (!started) {
       startLayer.classList.remove("hidden");
@@ -260,7 +260,7 @@
       if (!activeCourse || !geometry || complete) return !complete;
       const startTolerance = geometry.markerRadius + Math.max(8, brushSize * .25);
       if (distance(point, geometry.start) > startTolerance) {
-        showHint("초록점에 손가락을 대고 시작하세요", "warning", 1300);
+        showHint("커서를 초록점에 맞추고 시작하세요", "warning", 1300);
         flashCourse();
         return false;
       }
@@ -278,7 +278,7 @@
       if (safeRadius < 2 || distanceToCourse(point) > safeRadius + 2) {
         runActive = false;
         window.SoundDraw.cancelStroke();
-        showHint("벽에 닿았어요. 초록점에서 다시 시작하세요", "warning", 1800);
+        showHint("벽에 닿았어요. 커서를 초록점에 맞춰 다시 시작하세요", "warning", 1800);
         flashCourse();
         return false;
       }
@@ -292,7 +292,7 @@
       if (!activeCourse || complete) return;
       if (runActive) {
         runActive = false;
-        showHint("손을 떼었어요. 초록점에서 다시 시작하세요", "warning", 1500);
+        showHint("손을 떼었어요. 커서를 초록점에 맞춰 다시 시작하세요", "warning", 1500);
       }
     },
     onClear() {
