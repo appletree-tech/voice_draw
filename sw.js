@@ -1,4 +1,4 @@
-const CACHE = "voice-circle-v6-brush-refinement";
+const CACHE = "voice-circle-v7-color-stability";
 const ASSETS = ["./","./index.html","./style.css","./pitch.js","./app.js","./manifest.json","./icon.svg"];
 
 self.addEventListener("install", event => {
