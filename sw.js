@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v15-maze-eight";
+const CACHE = "sound-draw-v16-silence-resume";
 const ASSETS = ["./","./index.html","./style.css","./pitch.js","./app.js","./maze-game.js","./manifest.json","./icon.svg"];
 
 self.addEventListener("install", event => {
