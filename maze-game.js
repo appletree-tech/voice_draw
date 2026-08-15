@@ -31,14 +31,14 @@
   };
 
   const COURSES = [
-    { id: "ㄱ", level: "쉬움", width: .235, points: line([12,12],[88,12],[88,88]) },
-    { id: "ㄴ", level: "쉬움", width: .225, points: line([12,12],[12,88],[88,88]) },
-    { id: "ㄷ", level: "쉬움", width: .215, points: line([88,12],[12,12],[12,88],[88,88]) },
-    { id: "ㄹ", level: "보통", width: .195, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
-    { id: "ㅁ", level: "보통", width: .20, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
-    { id: "ㅂ", level: "어려움", width: .185, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
-    { id: "ㅅ", level: "어려움", width: .175, points: line([55,8],[12,90],[50,56],[90,90]) },
-    { id: "ㅇ", level: "어려움", width: .185, points: circleCourse() }
+    { id: "ㄱ", level: "쉬움", width: .190, points: line([12,12],[88,12],[88,88]) },
+    { id: "ㄴ", level: "쉬움", width: .185, points: line([12,12],[12,88],[88,88]) },
+    { id: "ㄷ", level: "쉬움", width: .180, points: line([88,12],[12,12],[12,88],[88,88]) },
+    { id: "ㄹ", level: "보통", width: .160, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
+    { id: "ㅁ", level: "보통", width: .165, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
+    { id: "ㅂ", level: "어려움", width: .145, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
+    { id: "ㅅ", level: "어려움", width: .135, points: line([55,8],[12,90],[50,56],[90,90]) },
+    { id: "ㅇ", level: "어려움", width: .145, points: circleCourse() }
   ];
 
   let activeCourse = null;
@@ -89,8 +89,8 @@
       x: x + px / 100 * size,
       y: y + py / 100 * size
     }));
-    const corridorWidth = clamp(size * course.width, 54, 86);
-    const markerRadius = clamp(corridorWidth * .32, 18, 28);
+    const corridorWidth = clamp(size * course.width, 42, 70);
+    const markerRadius = clamp(corridorWidth * .32, 16, 24);
     const segments = [];
     let totalLength = 0;
     for (let i = 1; i < points.length; i++) {
@@ -261,7 +261,7 @@
     const points = course.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
     const start = course.points[0];
     const goal = course.points[course.points.length - 1];
-    const width = Math.max(12, course.width * 58);
+    const width = Math.max(8, course.width * 58);
     return `
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <polyline points="${points}" fill="none" stroke="#27303d" stroke-width="${width + 4}" stroke-linecap="round" stroke-linejoin="round"/>
