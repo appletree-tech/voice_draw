@@ -2,6 +2,7 @@
   "use strict";
 
   const $ = id => document.getElementById(id);
+  const stage = $("stage");
   const courseCanvas = $("courseCanvas");
   const courseCtx = courseCanvas.getContext("2d");
   const coursePicker = $("coursePicker");
@@ -45,6 +46,14 @@
   let runActive = false;
   let complete = false;
   let hintTimer = null;
+
+  // 소리가 끊긴 동안에는 실제 손가락 이동을 무시하고,
+  // 마지막으로 칠한 가상 커서 위치를 보존한다.
+  let resumeMode = false;
+  let rawPointer = null;
+  let virtualPoint = null;
+  let previousVoiceActive = false;
+  const syntheticPointerEvents = new WeakSet();
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -169,9 +178,16 @@
     courseCanvas.classList.add("courseFlash");
   }
 
+  function resetResumeControl() {
+    resumeMode = false;
+    rawPointer = null;
+    virtualPoint = null;
+  }
+
   function resetAttempt(clear = true) {
     runActive = false;
     complete = false;
+    resetResumeControl();
     if (clear) window.SoundDraw.clearCanvas(false);
     showHint("커서를 초록점에 맞추세요");
   }
@@ -180,6 +196,7 @@
     activeCourse = COURSES.find(course => course.id === courseId) || COURSES[0];
     runActive = false;
     complete = false;
+    resetResumeControl();
     document.body.classList.add("gameMode");
     courseMenu.classList.remove("hidden");
     courseMenu.textContent = `${activeCourse.id} 코스`;
@@ -234,6 +251,7 @@
   function showSuccess() {
     complete = true;
     runActive = false;
+    resetResumeControl();
     showHint("도착!", "success", 900);
     gameResultText.textContent = `${activeCourse.id} 코스를 완주했어요.`;
     setTimeout(() => gameResult.classList.remove("hidden"), 320);
@@ -244,6 +262,7 @@
     geometry = null;
     runActive = false;
     complete = false;
+    resetResumeControl();
     document.body.classList.remove("gameMode");
     courseMenu.classList.add("hidden");
     coursePicker.classList.add("hidden");
@@ -267,6 +286,7 @@
       window.SoundDraw.clearCanvas(false);
       runActive = true;
       complete = false;
+      resetResumeControl();
       showHint("소리 크기를 조절하며 빨간점까지 이동하세요", "", 1800);
       return true;
     },
@@ -277,8 +297,10 @@
       const safeRadius = geometry.corridorWidth / 2 - brushRadius;
       if (safeRadius < 2 || distanceToCourse(point) > safeRadius + 2) {
         runActive = false;
+        resetResumeControl();
         window.SoundDraw.cancelStroke();
-        showHint("벽에 닿았어요. 커서를 초록점에 맞춰 다시 시작하세요", "warning", 1800);
+        window.SoundDraw.clearCanvas(false);
+        showHint("벽에 닿았어요. 초록점에서 다시 시작하세요", "warning", 1800);
         flashCourse();
         return false;
       }
@@ -292,7 +314,9 @@
       if (!activeCourse || complete) return;
       if (runActive) {
         runActive = false;
-        showHint("손을 떼었어요. 커서를 초록점에 맞춰 다시 시작하세요", "warning", 1500);
+        resetResumeControl();
+        window.SoundDraw.clearCanvas(false);
+        showHint("손을 떼었어요. 초록점에서 다시 시작하세요", "warning", 1500);
       }
     },
     onClear() {
@@ -302,6 +326,80 @@
 
   window.SoundDrawGame = gameApi;
   populateCourseGrid();
+
+  // 무음 중에는 원래 pointermove가 app.js에 전달되지 않도록 막는다.
+  // 소리가 돌아오면 마지막 칠한 위치를 가상 커서로 유지하고,
+  // 이후 손가락의 상대 이동량만 적용해 그 지점부터 자연스럽게 이어간다.
+  stage.addEventListener("pointermove", event => {
+    if (syntheticPointerEvents.has(event)) return;
+    if (!activeCourse || !runActive || complete) return;
+
+    const state = window.SoundDraw.getState();
+    if (!resumeMode && state.voiceActive) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const raw = { x: event.clientX, y: event.clientY };
+    if (!rawPointer) {
+      rawPointer = raw;
+      return;
+    }
+
+    if (!state.voiceActive) {
+      rawPointer = raw;
+      return;
+    }
+
+    if (!virtualPoint) virtualPoint = { ...state.touchPoint };
+    const rect = window.SoundDraw.getStageRect();
+    virtualPoint = {
+      x: clamp(virtualPoint.x + raw.x - rawPointer.x, 0, rect.width),
+      y: clamp(virtualPoint.y + raw.y - rawPointer.y, 0, rect.height)
+    };
+    rawPointer = raw;
+
+    const synthetic = new PointerEvent("pointermove", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId: event.pointerId,
+      pointerType: "mouse",
+      isPrimary: event.isPrimary,
+      buttons: event.buttons || 1,
+      button: 0,
+      pressure: event.pressure,
+      clientX: rect.left + virtualPoint.x,
+      clientY: rect.top + virtualPoint.y
+    });
+    syntheticPointerEvents.add(synthetic);
+    stage.dispatchEvent(synthetic);
+  }, { capture: true, passive: false });
+
+  stage.addEventListener("pointerdown", () => {
+    resetResumeControl();
+    previousVoiceActive = window.SoundDraw.getState().voiceActive;
+  }, { capture: true });
+
+  stage.addEventListener("pointerup", resetResumeControl, { capture: true });
+  stage.addEventListener("pointercancel", resetResumeControl, { capture: true });
+
+  function monitorVoiceState() {
+    const state = window.SoundDraw.getState();
+    if (activeCourse && runActive && !complete) {
+      if (previousVoiceActive && !state.voiceActive) {
+        resumeMode = true;
+        rawPointer = null;
+        virtualPoint = { ...state.touchPoint };
+        showHint("소리가 멈췄어요. 마지막 지점에서 이어집니다", "", 1300);
+      }
+    } else {
+      resetResumeControl();
+    }
+    previousVoiceActive = state.voiceActive;
+    requestAnimationFrame(monitorVoiceState);
+  }
+  requestAnimationFrame(monitorVoiceState);
 
   $("startGame").addEventListener("click", () => {
     startLayer.classList.add("hidden");
