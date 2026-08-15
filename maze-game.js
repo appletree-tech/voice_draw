@@ -31,14 +31,14 @@
   };
 
   const COURSES = [
-    { id: "ㄱ", level: "쉬움", width: .155, points: line([12,12],[88,12],[88,88]) },
-    { id: "ㄴ", level: "쉬움", width: .150, points: line([12,12],[12,88],[88,88]) },
-    { id: "ㄷ", level: "쉬움", width: .145, points: line([88,12],[12,12],[12,88],[88,88]) },
-    { id: "ㄹ", level: "보통", width: .130, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
-    { id: "ㅁ", level: "보통", width: .135, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
-    { id: "ㅂ", level: "어려움", width: .118, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
-    { id: "ㅅ", level: "어려움", width: .108, points: line([55,8],[12,90],[50,56],[90,90]) },
-    { id: "ㅇ", level: "어려움", width: .118, points: circleCourse() }
+    { id: "ㄱ", level: "쉬움", width: .155, obstacles: 0, points: line([12,12],[88,12],[88,88]) },
+    { id: "ㄴ", level: "쉬움", width: .150, obstacles: 0, points: line([12,12],[12,88],[88,88]) },
+    { id: "ㄷ", level: "쉬움", width: .145, obstacles: 0, points: line([88,12],[12,12],[12,88],[88,88]) },
+    { id: "ㄹ", level: "보통", width: .130, obstacles: 1, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
+    { id: "ㅁ", level: "보통", width: .135, obstacles: 2, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
+    { id: "ㅂ", level: "어려움", width: .118, obstacles: 3, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
+    { id: "ㅅ", level: "어려움", width: .108, obstacles: 4, points: line([55,8],[12,90],[50,56],[90,90]) },
+    { id: "ㅇ", level: "어려움", width: .118, obstacles: 0, points: circleCourse() }
   ];
 
   let activeCourse = null;
@@ -51,7 +51,6 @@
   let courseProgress = 0;
   let lastPaintedPoint = null;
 
-  // 소리가 끊긴 동안 실제 손가락 이동을 무시하고 마지막 색칠 위치를 보존한다.
   let resumeMode = false;
   let rawPointer = null;
   let virtualPoint = null;
@@ -78,6 +77,67 @@
     return { distance: distance(point, projected), t, point: projected };
   }
 
+  function sampleCourseAtProgress(segments, totalLength, targetProgress, corridorWidth) {
+    if (!segments.length) return null;
+    const clampedProgress = clamp(targetProgress, 0, totalLength);
+    let segment = segments[segments.length - 1];
+    for (const candidate of segments) {
+      if (clampedProgress <= candidate.startProgress + candidate.length) {
+        segment = candidate;
+        break;
+      }
+    }
+
+    const localDistance = clampedProgress - segment.startProgress;
+    const edgeMargin = Math.min(segment.length * .2, corridorWidth * .6);
+    const minDistance = segment.length > edgeMargin * 2 ? edgeMargin : segment.length * .25;
+    const maxDistance = segment.length > edgeMargin * 2 ? segment.length - edgeMargin : segment.length * .75;
+    const adjustedDistance = clamp(localDistance, minDistance, maxDistance);
+    const t = segment.length ? clamp(adjustedDistance / segment.length, 0, 1) : 0;
+    const point = {
+      x: segment.from.x + (segment.to.x - segment.from.x) * t,
+      y: segment.from.y + (segment.to.y - segment.from.y) * t
+    };
+    const length = Math.max(segment.length, 1e-6);
+    const ux = (segment.to.x - segment.from.x) / length;
+    const uy = (segment.to.y - segment.from.y) / length;
+    const nx = -uy;
+    const ny = ux;
+    return { point, ux, uy, nx, ny };
+  }
+
+  function buildObstacles(course, segments, totalLength, corridorWidth) {
+    const count = course.obstacles || 0;
+    if (!count) return [];
+
+    const fractions = count === 1
+      ? [.5]
+      : Array.from({ length: count }, (_, index) => (index + 1) / (count + 1));
+    const size = corridorWidth / 2;
+    const half = size / 2;
+
+    return fractions.map((fraction, index) => {
+      const sample = sampleCourseAtProgress(segments, totalLength, totalLength * fraction, corridorWidth);
+      if (!sample) return null;
+      const side = index % 2 === 0 ? -1 : 1;
+      const offset = side * (corridorWidth / 2 - half);
+      const center = {
+        x: sample.point.x + sample.nx * offset,
+        y: sample.point.y + sample.ny * offset
+      };
+      return {
+        center,
+        size,
+        half,
+        ux: sample.ux,
+        uy: sample.uy,
+        nx: sample.nx,
+        ny: sample.ny,
+        angle: Math.atan2(sample.uy, sample.ux)
+      };
+    }).filter(Boolean);
+  }
+
   function transformedGeometry(course) {
     const rect = window.SoundDraw.getStageRect();
     const usableWidth = Math.max(180, rect.width - 42);
@@ -100,6 +160,7 @@
       segments.push({ from, to, length, startProgress: totalLength });
       totalLength += length;
     }
+    const obstacles = buildObstacles(course, segments, totalLength, corridorWidth);
     return {
       width: rect.width,
       height: rect.height,
@@ -107,6 +168,7 @@
       size,
       points,
       segments,
+      obstacles,
       totalLength,
       corridorWidth,
       markerRadius,
@@ -135,6 +197,22 @@
     return best;
   }
 
+  function intersectsObstacle(point, brushRadius) {
+    if (!geometry?.obstacles?.length) return false;
+    for (const obstacle of geometry.obstacles) {
+      const dx = point.x - obstacle.center.x;
+      const dy = point.y - obstacle.center.y;
+      const localU = dx * obstacle.ux + dy * obstacle.uy;
+      const localN = dx * obstacle.nx + dy * obstacle.ny;
+      const overflowU = Math.max(Math.abs(localU) - obstacle.half, 0);
+      const overflowN = Math.max(Math.abs(localN) - obstacle.half, 0);
+      if (overflowU * overflowU + overflowN * overflowN <= brushRadius * brushRadius) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function strokeCourse(ctx, points) {
     ctx.beginPath();
     ctx.moveTo(points[0].x, points[0].y);
@@ -157,7 +235,7 @@
     resizeCourseCanvas();
     if (!activeCourse) return;
     geometry = transformedGeometry(activeCourse);
-    const { points, corridorWidth, markerRadius, start, goal } = geometry;
+    const { points, corridorWidth, markerRadius, start, goal, obstacles } = geometry;
 
     courseCtx.save();
     courseCtx.lineCap = "round";
@@ -173,6 +251,18 @@
     courseCtx.lineWidth = 2;
     strokeCourse(courseCtx, points);
     courseCtx.setLineDash([]);
+
+    obstacles.forEach(obstacle => {
+      courseCtx.save();
+      courseCtx.translate(obstacle.center.x, obstacle.center.y);
+      courseCtx.rotate(obstacle.angle);
+      courseCtx.fillStyle = "#5c6673";
+      courseCtx.strokeStyle = "#27303d";
+      courseCtx.lineWidth = 2;
+      courseCtx.fillRect(-obstacle.half, -obstacle.half, obstacle.size, obstacle.size);
+      courseCtx.strokeRect(-obstacle.half, -obstacle.half, obstacle.size, obstacle.size);
+      courseCtx.restore();
+    });
 
     courseCtx.fillStyle = "#78c442";
     courseCtx.beginPath();
@@ -231,7 +321,7 @@
     resetProgress();
     window.SoundDraw.cancelStroke();
     window.SoundDraw.clearCanvas(false);
-    showHint("벽에 닿았어요. 초록점에서 다시 시작하세요", "warning", 1800);
+    showHint("벽이나 장애물에 닿았어요. 초록점에서 다시 시작하세요", "warning", 1800);
     flashCourse();
   }
 
@@ -353,7 +443,7 @@
       const projection = localCourseProjection(point);
       const brushRadius = brushSize / 2;
       const safeRadius = geometry.corridorWidth / 2 - brushRadius;
-      if (!projection || safeRadius < 2 || projection.distance > safeRadius + 2) {
+      if (!projection || safeRadius < 2 || projection.distance > safeRadius + 2 || intersectsObstacle(point, brushRadius)) {
         failAtWall();
         return false;
       }
@@ -384,8 +474,6 @@
   window.SoundDrawGame = gameApi;
   populateCourseGrid();
 
-  // 무음 중에는 app.js의 실제 pointermove 처리를 막아 진행 위치를 고정한다.
-  // 소리가 돌아오면 마지막 색칠 위치를 기준으로 손가락의 상대 이동량만 적용한다.
   stage.addEventListener("pointermove", event => {
     if (syntheticPointerEvents.has(event)) return;
     if (!activeCourse || !runActive || complete) return;
