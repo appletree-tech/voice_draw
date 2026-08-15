@@ -212,7 +212,7 @@
   function simpleColorAt(pitch) {
     const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_WHITE_HZ - 1);
     const band = SIMPLE_COLOR_BANDS.find(item => safe <= item.max);
-    return band?.color || SIMPLE_COLOR_BANDS.at(-1).color;
+    return band?.color || SIMPLE_COLOR_BANDS[SIMPLE_COLOR_BANDS.length - 1].color;
   }
 
   function pitchStyle(pitch, isGold = false) {
