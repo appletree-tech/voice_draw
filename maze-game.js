@@ -37,7 +37,7 @@
     { id: "ㄹ", level: "보통", width: .130, obstacles: 1, points: line([12,12],[88,12],[88,46],[14,46],[30,88],[88,88]) },
     { id: "ㅁ", level: "보통", width: .135, obstacles: 2, points: line([12,12],[88,12],[88,88],[12,88],[12,34]) },
     { id: "ㅂ", level: "어려움", width: .118, obstacles: 3, points: line([12,12],[12,88],[88,88],[88,12],[70,12],[70,50],[28,50]) },
-    { id: "ㅅ", level: "어려움", width: .108, obstacles: 4, points: line([55,8],[12,90],[50,56],[90,90]) },
+    { id: "ㅅ", level: "어려움", width: .108, obstacles: 4, obstacleFractions: [.14,.32,.68,.86], points: line([55,8],[12,90],[50,56],[90,90]) },
     { id: "ㅇ", level: "어려움", width: .118, obstacles: 0, points: circleCourse() }
   ];
 
@@ -103,16 +103,16 @@
     const uy = (segment.to.y - segment.from.y) / length;
     const nx = -uy;
     const ny = ux;
-    return { point, ux, uy, nx, ny };
+    return { point, progress: segment.startProgress + adjustedDistance, ux, uy, nx, ny };
   }
 
   function buildObstacles(course, segments, totalLength, corridorWidth) {
     const count = course.obstacles || 0;
     if (!count) return [];
 
-    const fractions = count === 1
+    const fractions = course.obstacleFractions || (count === 1
       ? [.5]
-      : Array.from({ length: count }, (_, index) => (index + 1) / (count + 1));
+      : Array.from({ length: count }, (_, index) => (index + 1) / (count + 1)));
     const size = corridorWidth / 2;
     const half = size / 2;
 
@@ -129,11 +129,13 @@
         center,
         size,
         half,
+        side,
         ux: sample.ux,
         uy: sample.uy,
         nx: sample.nx,
         ny: sample.ny,
-        angle: Math.atan2(sample.uy, sample.ux)
+        angle: Math.atan2(sample.uy, sample.ux),
+        progress: sample.progress
       };
     }).filter(Boolean);
   }
@@ -197,9 +199,11 @@
     return best;
   }
 
-  function intersectsObstacle(point, brushRadius) {
+  function intersectsObstacle(point, brushRadius, progress) {
     if (!geometry?.obstacles?.length) return false;
     for (const obstacle of geometry.obstacles) {
+      const activeRange = geometry.corridorWidth * .9 + obstacle.half + brushRadius;
+      if (Number.isFinite(progress) && Math.abs(progress - obstacle.progress) > activeRange) continue;
       const dx = point.x - obstacle.center.x;
       const dy = point.y - obstacle.center.y;
       const localU = dx * obstacle.ux + dy * obstacle.uy;
@@ -351,7 +355,7 @@
     const points = course.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
     const start = course.points[0];
     const goal = course.points[course.points.length - 1];
-    const width = Math.max(6, course.width * 58);
+    const width = Math.max(8, course.width * 58);
     return `
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <polyline points="${points}" fill="none" stroke="#27303d" stroke-width="${width + 4}" stroke-linecap="round" stroke-linejoin="round"/>
@@ -443,7 +447,7 @@
       const projection = localCourseProjection(point);
       const brushRadius = brushSize / 2;
       const safeRadius = geometry.corridorWidth / 2 - brushRadius;
-      if (!projection || safeRadius < 2 || projection.distance > safeRadius + 2 || intersectsObstacle(point, brushRadius)) {
+      if (!projection || safeRadius < 2 || projection.distance > safeRadius + 2 || intersectsObstacle(point, brushRadius, projection.progress)) {
         failAtWall();
         return false;
       }
