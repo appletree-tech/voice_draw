@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v26-random-maze";
+const CACHE = "sound-draw-v27-sound-break-score";
 const ASSETS = [
   "./",
   "./index.html",
