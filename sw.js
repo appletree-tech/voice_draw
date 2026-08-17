@@ -1,14 +1,16 @@
-const CACHE = "sound-draw-v27-sound-break-score";
+const CACHE = "sound-draw-v28-firebase-ranking";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=26",
-  "./pitch.js?v=26",
-  "./app.js?v=26",
-  "./maze-game.js?v=26",
-  "./practice-mode.js?v=26",
-  "./random-maze.js?v=26",
-  "./manifest.json?v=26",
+  "./style.css?v=28",
+  "./ranking.css?v=28",
+  "./pitch.js?v=28",
+  "./app.js?v=28",
+  "./maze-game.js?v=28",
+  "./practice-mode.js?v=28",
+  "./random-maze.js?v=28",
+  "./ranking.js?v=28",
+  "./manifest.json?v=28",
   "./icon.svg"
 ];
 
