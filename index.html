@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#111318">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Sound Draw</title>
-  <link rel="manifest" href="manifest.json?v=26">
+  <link rel="manifest" href="manifest.json?v=28">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <div id="app">
@@ -65,6 +65,7 @@
     <p class="lead">소리 크기로 브러시를 조절해 길을 통과하세요.</p>
     <button id="startGame" class="primaryButton" type="button">연습 모드</button>
     <button id="startMaze" class="mazePrimaryButton" type="button">미로 모드</button>
+    <button id="openRanking" type="button">미로 랭킹</button>
     <button id="startMic" type="button">자유 그리기</button>
     <button id="startDemo" class="quietButton" type="button">마이크 없이 수동 테스트</button>
     <p class="privacy">소리는 기기 안에서만 분석되며 저장하거나 전송하지 않습니다.</p>
@@ -127,6 +128,13 @@
     <div class="resultIcon">✓</div>
     <h2 id="mazeResultTitle">미로 탈출!</h2>
     <p id="mazeResultText">랜덤 미로를 완주했어요.</p>
+    <div class="scoreSaveBox">
+      <label for="rankingNickname">닉네임</label>
+      <input id="rankingNickname" type="text" maxlength="12" autocomplete="nickname" placeholder="12자 이내">
+      <button id="saveMazeScore" class="primaryButton" type="button">랭킹에 기록 저장</button>
+      <p id="rankingSaveStatus" class="saveStatus" aria-live="polite"></p>
+    </div>
+    <button id="openRankingFromResult" type="button">랭킹 보기</button>
     <button id="retryMaze" class="primaryButton" type="button">같은 미로 다시</button>
     <button id="newMaze" class="mazePrimaryButton" type="button">새 미로 만들기</button>
     <button id="changeMazeDifficulty" type="button">난이도 바꾸기</button>
@@ -134,10 +142,30 @@
   </section>
 </div>
 
-<script src="pitch.js?v=26"></script>
-<script src="app.js?v=26"></script>
-<script src="maze-game.js?v=26"></script>
-<script src="practice-mode.js?v=26"></script>
-<script src="random-maze.js?v=26"></script>
+<div id="rankingLayer" class="modalLayer hidden" aria-modal="true" role="dialog" aria-labelledby="rankingTitle">
+  <section class="rankingCard">
+    <div class="modalHeader">
+      <div>
+        <h2 id="rankingTitle">미로 랭킹</h2>
+        <p>소리 끊김이 적은 순, 동률이면 완료 시간이 빠른 순입니다.</p>
+      </div>
+      <button id="closeRanking" class="iconButton" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="rankingTabs" role="tablist" aria-label="랭킹 난이도">
+      <button type="button" data-ranking-difficulty="easy">쉬움</button>
+      <button type="button" data-ranking-difficulty="normal">보통</button>
+      <button type="button" data-ranking-difficulty="hard">어려움</button>
+    </div>
+    <p id="rankingStatus" class="rankingStatus" aria-live="polite">랭킹을 불러오는 중…</p>
+    <ol id="rankingList" class="rankingList"></ol>
+  </section>
+</div>
+
+<script src="pitch.js?v=28"></script>
+<script src="app.js?v=28"></script>
+<script src="maze-game.js?v=28"></script>
+<script src="practice-mode.js?v=28"></script>
+<script src="random-maze.js?v=28"></script>
+<script type="module" src="ranking.js?v=28"></script>
 </body>
 </html>
