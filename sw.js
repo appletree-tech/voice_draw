@@ -1,12 +1,12 @@
-const CACHE = "sound-draw-v23-s-obstacle-spacing";
+const CACHE = "sound-draw-v24-corner-union";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=23",
-  "./pitch.js?v=23",
-  "./app.js?v=23",
-  "./maze-game.js?v=23",
-  "./manifest.json?v=23",
+  "./style.css?v=24",
+  "./pitch.js?v=24",
+  "./app.js?v=24",
+  "./maze-game.js?v=24",
+  "./manifest.json?v=24",
   "./icon.svg"
 ];
 
