@@ -1,12 +1,13 @@
-const CACHE = "sound-draw-v24-corner-union";
+const CACHE = "sound-draw-v25-practice-mode";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=24",
-  "./pitch.js?v=24",
-  "./app.js?v=24",
-  "./maze-game.js?v=24",
-  "./manifest.json?v=24",
+  "./style.css?v=25",
+  "./pitch.js?v=25",
+  "./app.js?v=25",
+  "./maze-game.js?v=25",
+  "./practice-mode.js?v=25",
+  "./manifest.json?v=25",
   "./icon.svg"
 ];
 
