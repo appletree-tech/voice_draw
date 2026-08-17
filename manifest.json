@@ -1,7 +1,7 @@
 {
-  "name": "Voice Circle Draw",
-  "short_name": "Voice Circle",
-  "description": "목소리의 크기와 높낮이로 원형 브러시를 조절하는 모바일 드로잉 앱",
+  "name": "Sound Draw",
+  "short_name": "Sound Draw",
+  "description": "소리 크기로 브러시를 조절해 길을 통과하고 그림을 그리는 모바일 게임",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
