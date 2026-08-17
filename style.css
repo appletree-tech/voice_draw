@@ -19,7 +19,8 @@ header{display:flex;align-items:center;gap:6px;padding:max(7px,env(safe-area-ins
 header button{white-space:nowrap}
 .iconButton{width:38px;height:38px;min-width:38px;min-height:38px;padding:8px;display:grid;place-items:center;border-radius:11px}
 .iconButton svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#courseMenu{max-width:92px;overflow:hidden;text-overflow:ellipsis;font-size:13px;background:rgba(77,111,255,.22);border-color:rgba(130,150,255,.4)}
+#courseMenu,#mazeMenu{max-width:104px;overflow:hidden;text-overflow:ellipsis;font-size:13px;background:rgba(77,111,255,.22);border-color:rgba(130,150,255,.4)}
+#mazeMenu{background:rgba(166,91,255,.22);border-color:rgba(196,150,255,.42)}
 #mic{margin-left:auto;min-height:38px;padding:8px 12px;font-size:13px}
 footer{padding:8px 10px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 #stage{position:relative;min-height:0;overflow:hidden;background:#f7f8fa}
@@ -33,6 +34,7 @@ footer{padding:8px 10px max(8px,env(safe-area-inset-bottom));border-top:1px soli
 #preview span{position:absolute;left:6px;right:6px;bottom:6px;text-align:center;font-size:11px;color:#dfe5ec}
 .gameMode #undo{display:none}.gameMode #preview{width:82px;height:82px;border-radius:17px}
 .gameMode #preview span{font-size:9px}
+.mazeMode #preview{display:none}
 #gameHint{position:absolute;left:50%;bottom:18px;z-index:15;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 13px;border-radius:999px;background:rgba(17,19,24,.88);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:800;text-align:center;pointer-events:none;box-shadow:0 8px 26px rgba(0,0,0,.18)}
 #gameHint.warning{background:rgba(146,48,42,.94)}
 #gameHint.success{background:rgba(28,117,72,.94)}
@@ -56,6 +58,7 @@ summary{font-size:13px;color:var(--muted)}
 .modalLayer .lead{margin-bottom:18px;font-size:16px;color:#eef1f5}
 .modalLayer button{width:100%;margin-top:9px}
 .primaryButton{background:var(--primary);border-color:transparent}
+.mazePrimaryButton{background:linear-gradient(135deg,#7b48e8,#b153db);border-color:transparent}
 .quietButton{background:transparent;color:#bfc7d2}
 .privacy{margin-top:16px!important;font-size:12px!important;color:#9fa8b5!important}
 #error{display:none!important;padding:10px;border-radius:12px;background:rgba(255,80,80,.12);color:#ffb1b1}
@@ -68,6 +71,15 @@ summary{font-size:13px;color:var(--muted)}
 .courseCard svg{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#f1f3f6}
 .courseCard span{display:block;margin-top:6px;font-size:18px;font-weight:900}
 .courseCard small{display:block;margin-top:1px;color:#aeb5c0;font-size:10px;font-weight:600}
+.difficultyGrid{display:grid;gap:10px}
+.difficultyCard{margin:0!important;padding:15px 16px!important;text-align:left;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13)}
+.difficultyCard strong,.difficultyCard span,.difficultyCard small{display:block}
+.difficultyCard strong{font-size:19px;color:#fff}
+.difficultyCard span{margin-top:4px;font-size:14px;color:#dfe4ec}
+.difficultyCard small{margin-top:5px;font-size:12px;line-height:1.4;color:#9fa8b5}
+.difficultyCard[data-maze-difficulty="easy"]{border-left:4px solid #60c77b}
+.difficultyCard[data-maze-difficulty="normal"]{border-left:4px solid #e1b752}
+.difficultyCard[data-maze-difficulty="hard"]{border-left:4px solid #e56c67}
 .resultCard{text-align:center}
 .resultIcon{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:#2aa66b;font-size:42px;font-weight:900}
 .courseFlash{animation:courseFlash .42s ease}
