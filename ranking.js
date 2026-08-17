@@ -78,12 +78,12 @@ function formatSeconds(milliseconds) {
 
 function setSaveStatus(message, type = "") {
   rankingSaveStatus.textContent = message;
-  rankingSaveStatus.className = type;
+  rankingSaveStatus.className = `saveStatus ${type}`.trim();
 }
 
 function setRankingStatus(message, type = "") {
   rankingStatus.textContent = message;
-  rankingStatus.className = type;
+  rankingStatus.className = `rankingStatus ${type}`.trim();
 }
 
 function updateDifficultyButtons() {
