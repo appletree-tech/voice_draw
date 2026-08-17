@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#111318">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Sound Draw</title>
-  <link rel="manifest" href="manifest.json?v=24">
+  <link rel="manifest" href="manifest.json?v=25">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div id="app">
@@ -22,7 +22,7 @@
     <button id="save" class="iconButton" type="button" aria-label="PNG 저장" title="PNG 저장">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M5 18v3h14v-3"/></svg>
     </button>
-    <button id="courseMenu" class="hidden" type="button" aria-label="코스 선택">ㄱ 코스</button>
+    <button id="courseMenu" class="hidden" type="button" aria-label="연습 코스 선택">ㄱ 코스</button>
     <button id="mic" type="button">마이크 시작</button>
   </header>
 
@@ -62,7 +62,7 @@
   <section>
     <h1>Sound Draw</h1>
     <p class="lead">소리 크기로 브러시를 조절해 길을 통과하세요.</p>
-    <button id="startGame" class="primaryButton" type="button">길찾기 시작</button>
+    <button id="startGame" class="primaryButton" type="button">연습 모드</button>
     <button id="startMic" type="button">자유 그리기</button>
     <button id="startDemo" class="quietButton" type="button">마이크 없이 수동 테스트</button>
     <p class="privacy">소리는 기기 안에서만 분석되며 저장하거나 전송하지 않습니다.</p>
@@ -73,7 +73,7 @@
 <div id="coursePicker" class="modalLayer hidden" aria-modal="true" role="dialog" aria-labelledby="coursePickerTitle">
   <section>
     <div class="modalHeader">
-      <div><h2 id="coursePickerTitle">코스 선택</h2><p>초록점에서 출발해 빨간점까지 이동하세요.</p></div>
+      <div><h2 id="coursePickerTitle">연습 코스 선택</h2><p>자음 코스를 골라 초록점에서 빨간점까지 이동하세요.</p></div>
       <button id="closeCoursePicker" class="iconButton" type="button" aria-label="닫기">×</button>
     </div>
     <div id="courseGrid" class="courseGrid"></div>
@@ -86,13 +86,14 @@
     <h2 id="gameResultTitle">도착!</h2>
     <p id="gameResultText">코스를 완주했어요.</p>
     <button id="retryCourse" class="primaryButton" type="button">다시 하기</button>
-    <button id="nextCourse" type="button">다른 코스</button>
+    <button id="nextCourse" type="button">다른 연습 코스</button>
     <button id="exitGame" class="quietButton" type="button">자유 그리기로 나가기</button>
   </section>
 </div>
 
-<script src="pitch.js?v=24"></script>
-<script src="app.js?v=24"></script>
-<script src="maze-game.js?v=24"></script>
+<script src="pitch.js?v=25"></script>
+<script src="app.js?v=25"></script>
+<script src="maze-game.js?v=25"></script>
+<script src="practice-mode.js?v=25"></script>
 </body>
 </html>
