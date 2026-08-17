@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#111318">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Sound Draw</title>
-  <link rel="manifest" href="manifest.json?v=28">
+  <link rel="manifest" href="manifest.json?v=29">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=28">
-  <link rel="stylesheet" href="ranking.css?v=28">
+  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="ranking.css?v=29">
 </head>
 <body>
 <div id="app">
@@ -42,8 +42,8 @@
       <label>음량 <progress id="volumeBar" max="100" value="0"></progress><b id="volumeText">0%</b></label>
       <label>음높이 <progress id="pitchBar" max="100" value="0"></progress><b id="pitchText">—</b></label>
     </div>
-    <details>
-      <summary>민감도·테스트 설정</summary>
+    <details class="hidden" aria-hidden="true">
+      <summary>내부 기본 설정</summary>
       <div class="settings">
         <label>색상 모드
           <select id="colorMode"><option value="continuous">다채로운 색상</option><option value="simple">단순 색상</option></select>
@@ -68,7 +68,7 @@
     <button id="startMaze" class="mazePrimaryButton" type="button">미로 모드</button>
     <button id="openRanking" type="button">미로 랭킹</button>
     <button id="startMic" type="button">자유 그리기</button>
-    <button id="startDemo" class="quietButton" type="button">마이크 없이 수동 테스트</button>
+    <button id="startDemo" class="quietButton hidden" type="button" aria-hidden="true" tabindex="-1">마이크 없이 수동 테스트</button>
     <p class="privacy">소리는 기기 안에서만 분석되며 저장하거나 전송하지 않습니다.</p>
     <p id="error"></p>
   </section>
@@ -162,11 +162,11 @@
   </section>
 </div>
 
-<script src="pitch.js?v=28"></script>
-<script src="app.js?v=28"></script>
-<script src="maze-game.js?v=28"></script>
-<script src="practice-mode.js?v=28"></script>
-<script src="random-maze.js?v=28"></script>
-<script type="module" src="ranking.js?v=28"></script>
+<script src="pitch.js?v=29"></script>
+<script src="app.js?v=29"></script>
+<script src="maze-game.js?v=29"></script>
+<script src="practice-mode.js?v=29"></script>
+<script src="random-maze.js?v=29"></script>
+<script type="module" src="ranking.js?v=29"></script>
 </body>
 </html>
