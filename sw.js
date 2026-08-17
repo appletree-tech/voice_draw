@@ -1,13 +1,14 @@
-const CACHE = "sound-draw-v25-practice-mode";
+const CACHE = "sound-draw-v26-random-maze";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=25",
-  "./pitch.js?v=25",
-  "./app.js?v=25",
-  "./maze-game.js?v=25",
-  "./practice-mode.js?v=25",
-  "./manifest.json?v=25",
+  "./style.css?v=26",
+  "./pitch.js?v=26",
+  "./app.js?v=26",
+  "./maze-game.js?v=26",
+  "./practice-mode.js?v=26",
+  "./random-maze.js?v=26",
+  "./manifest.json?v=26",
   "./icon.svg"
 ];
 
