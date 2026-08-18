@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v29-simplified-controls";
+const CACHE = "sound-draw-v30-restructured-flow";
 const ASSETS = [
   "./",
   "./index.html",
