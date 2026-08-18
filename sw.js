@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v32-visual-design";
+const CACHE = "sound-draw-v33-game-mode-labels";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,7 @@ const ASSETS = [
   "./pitch.js?v=29",
   "./app.js?v=29",
   "./maze-game.js?v=29",
-  "./practice-mode.js?v=29",
+  "./practice-mode.js?v=33",
   "./random-maze.js?v=29",
   "./ranking.js?v=29",
   "./manifest.json?v=29",
