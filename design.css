@@ -1,0 +1,197 @@
+:root{
+  --bg-deep:#101527;
+  --bg-mid:#182343;
+  --surface:rgba(25,32,57,.88);
+  --surface-strong:#1c2544;
+  --surface-soft:rgba(255,255,255,.07);
+  --stroke:rgba(255,255,255,.14);
+  --text-main:#f8fbff;
+  --text-soft:#b9c3d8;
+  --cyan:#55d8ff;
+  --blue:#5f7cff;
+  --purple:#9f63ff;
+  --pink:#ff71c8;
+  --green:#61d99a;
+  --yellow:#ffd36b;
+  --red:#ff7f7f;
+  --shadow:0 24px 70px rgba(0,0,0,.34);
+}
+
+html,body{background:radial-gradient(circle at 20% 0%,#26386b 0,#151c34 38%,#0c1020 100%)}
+#app{background:#f5f7fb}
+header,footer{
+  background:rgba(14,19,36,.88);
+  border-color:rgba(255,255,255,.08);
+  backdrop-filter:blur(18px) saturate(1.25);
+}
+button{
+  border-color:var(--stroke);
+  background:rgba(255,255,255,.08);
+  box-shadow:0 8px 18px rgba(0,0,0,.12);
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,border-color .16s ease;
+}
+button:active{transform:translateY(1px) scale(.985)}
+.iconButton{background:rgba(255,255,255,.08)}
+.iconButton:hover{border-color:rgba(255,255,255,.28)}
+
+#stage{
+  background:
+    radial-gradient(circle at 18% 20%,rgba(92,125,255,.08),transparent 30%),
+    radial-gradient(circle at 82% 76%,rgba(255,113,200,.07),transparent 34%),
+    #f7f9fd;
+}
+#status,#preview,#gameHint{
+  background:rgba(16,22,41,.82);
+  border-color:rgba(255,255,255,.17);
+  box-shadow:0 10px 28px rgba(16,22,41,.2);
+  backdrop-filter:blur(12px);
+}
+#status{letter-spacing:.01em}
+#preview{border-radius:24px}
+#preview i{box-shadow:0 0 0 5px rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.18)}
+#gameHint.warning{background:rgba(156,48,63,.94)}
+#gameHint.success{background:rgba(31,137,88,.95)}
+progress{accent-color:var(--cyan)}
+
+.modalLayer{
+  background:
+    radial-gradient(circle at 15% 10%,rgba(95,124,255,.26),transparent 35%),
+    radial-gradient(circle at 85% 90%,rgba(255,113,200,.20),transparent 38%),
+    rgba(7,10,21,.94);
+}
+.modalLayer>section{
+  position:relative;
+  border:1px solid rgba(255,255,255,.13);
+  background:linear-gradient(180deg,rgba(31,40,72,.96),rgba(19,25,47,.98));
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.modalLayer>section::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto 0;
+  height:3px;
+  background:linear-gradient(90deg,var(--cyan),var(--blue),var(--purple),var(--pink));
+}
+.modalLayer h1{
+  font-size:34px;
+  line-height:1;
+  letter-spacing:-.035em;
+  background:linear-gradient(90deg,#fff 5%,#bdeeff 45%,#d7c1ff 72%,#ffb8df 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.modalLayer h2{letter-spacing:-.025em}
+.modalLayer p{color:var(--text-soft)}
+.modalLayer .lead{max-width:360px;color:#eef4ff}
+.modalHeader .iconButton{background:rgba(255,255,255,.075)}
+
+.mainModeGrid,.mazeHubGrid{gap:14px}
+.mainModeCard,.hubCard{
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 18px 34px rgba(0,0,0,.23);
+}
+.mainModeCard::before,.hubCard::before{
+  content:"";
+  position:absolute;
+  width:110px;
+  height:110px;
+  right:-30px;
+  top:-34px;
+  border-radius:50%;
+  background:rgba(255,255,255,.12);
+  filter:blur(1px);
+}
+.mainModeCard::after,.hubCard::after{
+  content:"";
+  position:absolute;
+  width:52px;
+  height:52px;
+  right:22px;
+  bottom:18px;
+  border:2px solid rgba(255,255,255,.18);
+  border-radius:18px;
+  transform:rotate(12deg);
+}
+.mainModeCard strong,.mainModeCard span,.hubCard strong,.hubCard span{position:relative;z-index:1}
+.freeModeCard{
+  background:linear-gradient(145deg,#338ed8 0%,#5367df 55%,#765bd7 100%);
+}
+.mazeModeCard{
+  background:linear-gradient(145deg,#7b4ddb 0%,#a64dc9 54%,#cf579e 100%);
+}
+.gameHubCard{background:linear-gradient(145deg,#6d52dd,#7047b9 58%,#4d3f91)}
+.practiceHubCard{background:linear-gradient(145deg,#2c9e7d,#287f8f 58%,#315d8e)}
+.modeCardTitle,.hubCard strong{font-weight:950;letter-spacing:-.03em}
+.modeCardDescription,.hubCard span{max-width:145px}
+.mainModeCard:hover,.hubCard:hover{filter:brightness(1.06);transform:translateY(-2px)}
+
+.difficultyGrid{gap:12px}
+.difficultyCard{
+  position:relative;
+  overflow:hidden;
+  padding:17px 18px!important;
+  border:1px solid rgba(255,255,255,.13);
+  border-left-width:5px;
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.035));
+  box-shadow:0 10px 24px rgba(0,0,0,.14);
+}
+.difficultyCard::after{
+  content:"›";
+  position:absolute;
+  right:18px;
+  top:50%;
+  transform:translateY(-50%);
+  color:rgba(255,255,255,.45);
+  font-size:30px;
+  font-weight:300;
+}
+.difficultyCard:hover{transform:translateX(3px);background:rgba(255,255,255,.1)}
+.difficultyCard[data-maze-difficulty="easy"]{border-left-color:var(--green)}
+.difficultyCard[data-maze-difficulty="normal"]{border-left-color:var(--yellow)}
+.difficultyCard[data-maze-difficulty="hard"]{border-left-color:var(--red)}
+.rankingMenuButton{border-style:dashed!important;color:#d9e2f6}
+
+.courseCard{
+  border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.035));
+  box-shadow:0 10px 22px rgba(0,0,0,.12);
+}
+.courseCard svg{border-radius:13px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.courseCard:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.24)}
+
+.resultCard .resultIcon{
+  background:linear-gradient(145deg,#45d18d,#27a96b);
+  box-shadow:0 14px 34px rgba(39,169,107,.32),0 0 0 8px rgba(97,217,154,.1);
+}
+.primaryButton{
+  background:linear-gradient(135deg,#4d79ff,#6757ee);
+  box-shadow:0 12px 24px rgba(81,95,225,.28);
+}
+.mazePrimaryButton{
+  background:linear-gradient(135deg,#8a55e9,#c253c5);
+  box-shadow:0 12px 24px rgba(159,83,213,.28);
+}
+.quietButton{border-color:rgba(255,255,255,.1)}
+
+.scoreSaveBox,.rankingRow{
+  background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.035));
+  border-color:rgba(255,255,255,.12);
+}
+.rankingTabs button.active{box-shadow:0 9px 20px rgba(143,81,220,.28)}
+.rankingRow:nth-child(1){box-shadow:0 10px 24px rgba(255,211,107,.08)}
+
+@media(max-width:420px){
+  .modalLayer{padding:12px}
+  .modalLayer>section{padding:20px;border-radius:22px}
+  .modalLayer h1{font-size:31px}
+  .mainModeGrid,.mazeHubGrid{gap:10px}
+  .mainModeCard,.hubCard{min-height:145px!important;border-radius:20px}
+  .modeCardTitle,.hubCard strong{font-size:21px!important}
+  .modeCardDescription,.hubCard span{font-size:12px!important;line-height:1.42}
+  .courseGrid{grid-template-columns:repeat(3,1fr)}
+}
