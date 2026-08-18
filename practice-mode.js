@@ -39,7 +39,7 @@
     originalGameButton.classList.add("hidden");
     originalRankingButton.classList.add("hidden");
 
-    startSection.querySelector(".lead").textContent = "소리로 자유롭게 그리거나 미로에 도전하세요.";
+    startSection.querySelector(".lead").textContent = "소리로 자유롭게 그리거나 게임에 도전하세요.";
     freeButton.className = "mainModeCard freeModeCard";
     freeButton.innerHTML = "<strong>자유 모드</strong><span>소리에 따라 자유롭게 그려보세요</span>";
 
@@ -47,7 +47,8 @@
     mazeButton.id = "openMazeHub";
     mazeButton.type = "button";
     mazeButton.className = "mainModeCard mazeModeCard";
-    mazeButton.innerHTML = "<strong>미로 모드</strong><span>연습하거나 미로에 도전하세요</span>";
+    mazeButton.setAttribute("aria-label", "게임 모드 열기");
+    mazeButton.innerHTML = "<strong>게임 모드</strong><span>연습하거나 게임에 도전하세요</span>";
 
     const modeGrid = document.createElement("div");
     modeGrid.className = "mainModeGrid";
@@ -68,11 +69,12 @@
     mazeHub.className = "modalLayer hidden";
     mazeHub.setAttribute("aria-modal", "true");
     mazeHub.setAttribute("role", "dialog");
+    mazeHub.setAttribute("aria-label", "게임 모드 메뉴");
     mazeHub.innerHTML = `
       <section>
         <div class="modalHeader">
           <div>
-            <h2>미로 모드</h2>
+            <h2>게임 모드</h2>
             <p>미로 게임에 도전하거나 자음 코스로 연습하세요.</p>
           </div>
           <button id="closeMazeHub" class="iconButton" type="button" aria-label="처음으로">×</button>
@@ -103,8 +105,8 @@
     if (gameHeading) gameHeading.textContent = "미로 게임";
     if (gameDescription) gameDescription.textContent = "난이도를 선택하거나 랭킹을 확인하세요.";
 
-    if (exitPractice) exitPractice.textContent = "미로 메뉴로";
-    if (exitMaze) exitMaze.textContent = "미로 메뉴로";
+    if (exitPractice) exitPractice.textContent = "게임 메뉴로";
+    if (exitMaze) exitMaze.textContent = "게임 메뉴로";
 
     let rankingReturnTarget = "main";
 
