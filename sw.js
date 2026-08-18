@@ -1,9 +1,10 @@
-const CACHE = "sound-draw-v31-menu-flow-refinement";
+const CACHE = "sound-draw-v32-visual-design";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css?v=29",
   "./ranking.css?v=29",
+  "./design.css?v=32",
   "./pitch.js?v=29",
   "./app.js?v=29",
   "./maze-game.js?v=29",
