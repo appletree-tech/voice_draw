@@ -20,10 +20,13 @@
     const closeCoursePicker = document.getElementById("closeCoursePicker");
     const closeDifficulty = document.getElementById("closeMazeDifficulty");
     const closeRanking = document.getElementById("closeRanking");
+    const exitPractice = document.getElementById("exitGame");
+    const exitMaze = document.getElementById("exitMaze");
+    const header = document.querySelector("#app > header");
 
     if (!startLayer || !startSection || !freeButton || !originalPracticeButton ||
         !originalGameButton || !originalRankingButton || !coursePicker ||
-        !difficultyLayer || !rankingLayer) {
+        !difficultyLayer || !rankingLayer || !header) {
       requestAnimationFrame(installMainFlow);
       return;
     }
@@ -36,20 +39,29 @@
     originalGameButton.classList.add("hidden");
     originalRankingButton.classList.add("hidden");
 
-    startSection.querySelector(".lead").textContent = "소리로 자유롭게 그리고, 길을 따라 미로에 도전하세요.";
-    freeButton.textContent = "자유 모드";
+    startSection.querySelector(".lead").textContent = "소리로 자유롭게 그리거나 미로에 도전하세요.";
     freeButton.className = "mainModeCard freeModeCard";
+    freeButton.innerHTML = "<strong>자유 모드</strong><span>소리에 따라 자유롭게 그려보세요</span>";
 
     const mazeButton = document.createElement("button");
     mazeButton.id = "openMazeHub";
     mazeButton.type = "button";
     mazeButton.className = "mainModeCard mazeModeCard";
-    mazeButton.textContent = "미로 모드";
+    mazeButton.innerHTML = "<strong>미로 모드</strong><span>연습하거나 미로에 도전하세요</span>";
 
     const modeGrid = document.createElement("div");
     modeGrid.className = "mainModeGrid";
     freeButton.before(modeGrid);
     modeGrid.append(freeButton, mazeButton);
+
+    const homeButton = document.createElement("button");
+    homeButton.id = "homeMenu";
+    homeButton.type = "button";
+    homeButton.className = "iconButton hidden";
+    homeButton.setAttribute("aria-label", "처음으로");
+    homeButton.title = "처음으로";
+    homeButton.textContent = "←";
+    header.prepend(homeButton);
 
     const mazeHub = document.createElement("div");
     mazeHub.id = "mazeHub";
@@ -61,13 +73,13 @@
         <div class="modalHeader">
           <div>
             <h2>미로 모드</h2>
-            <p>기록에 도전하거나 코스를 따라 연습하세요.</p>
+            <p>미로 게임에 도전하거나 자음 코스로 연습하세요.</p>
           </div>
-          <button id="closeMazeHub" class="iconButton" type="button" aria-label="메인으로">×</button>
+          <button id="closeMazeHub" class="iconButton" type="button" aria-label="처음으로">×</button>
         </div>
         <div class="mazeHubGrid">
           <button id="openGameMenu" class="hubCard gameHubCard" type="button">
-            <strong>게임</strong>
+            <strong>미로 게임</strong>
             <span>난이도를 고르고 기록에 도전</span>
           </button>
           <button id="openPracticeMenu" class="hubCard practiceHubCard" type="button">
@@ -88,10 +100,11 @@
 
     const gameHeading = difficultyLayer.querySelector("h2");
     const gameDescription = difficultyLayer.querySelector(".modalHeader p");
-    if (gameHeading) gameHeading.textContent = "게임";
+    if (gameHeading) gameHeading.textContent = "미로 게임";
     if (gameDescription) gameDescription.textContent = "난이도를 선택하거나 랭킹을 확인하세요.";
 
-    document.getElementById("exitGame").textContent = "메인으로";
+    if (exitPractice) exitPractice.textContent = "미로 메뉴로";
+    if (exitMaze) exitMaze.textContent = "미로 메뉴로";
 
     let rankingReturnTarget = "main";
 
@@ -99,14 +112,31 @@
       mazeHub.classList.add("hidden");
       coursePicker.classList.add("hidden");
       difficultyLayer.classList.add("hidden");
+      rankingLayer.classList.add("hidden");
+      homeButton.classList.add("hidden");
       startLayer.classList.remove("hidden");
     }
 
-    mazeButton.addEventListener("click", () => {
+    function showMazeHub() {
       startLayer.classList.add("hidden");
+      coursePicker.classList.add("hidden");
+      difficultyLayer.classList.add("hidden");
+      rankingLayer.classList.add("hidden");
+      homeButton.classList.add("hidden");
       mazeHub.classList.remove("hidden");
+    }
+
+    freeButton.addEventListener("click", () => {
+      homeButton.classList.remove("hidden");
     });
 
+    homeButton.addEventListener("click", () => {
+      window.SoundDraw?.stopMicrophone(false);
+      window.SoundDrawGame?.deactivate?.();
+      showMain();
+    });
+
+    mazeButton.addEventListener("click", showMazeHub);
     document.getElementById("closeMazeHub").addEventListener("click", showMain);
 
     document.getElementById("openPracticeMenu").addEventListener("click", () => {
@@ -147,6 +177,14 @@
       difficultyLayer.classList.remove("hidden");
       rankingReturnTarget = "main";
     }, true);
+
+    exitPractice?.addEventListener("click", () => {
+      requestAnimationFrame(showMazeHub);
+    });
+
+    exitMaze?.addEventListener("click", () => {
+      requestAnimationFrame(showMazeHub);
+    });
   }
 
   function installMazeScoreTracking() {
