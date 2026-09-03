@@ -1,7 +1,7 @@
 import { defineConfig } from '@apps-in-toss/web-framework/config';
 
 export default defineConfig({
-  appName: 'sound-draw',
+  appName: 'sounddraw',
   brand: {
     displayName: 'Sound Draw',
     primaryColor: '#6C63FF',
