@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#111318" />
+    <title>Sound Draw · Apps in Toss Audio Probe</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <p class="eyebrow">Apps in Toss WebView 기술검증</p>
+        <h1>Sound Draw Audio Probe</h1>
+        <p class="lead">마이크, Web Audio, 음량, 음높이, 터치+음성 동시 입력이 토스 WebView에서 작동하는지 확인합니다.</p>
+      </header>
+
+      <section class="controls card">
+        <button id="start" type="button">마이크 테스트 시작</button>
+        <button id="stop" type="button" disabled>중지</button>
+        <p id="status" role="status">대기 중</p>
+      </section>
+
+      <section class="metrics" aria-label="오디오 진단값">
+        <article class="metric card"><span>권한/입력</span><strong id="permission">미확인</strong></article>
+        <article class="metric card"><span>AudioContext</span><strong id="audioState">-</strong></article>
+        <article class="metric card"><span>Sample Rate</span><strong id="sampleRate">-</strong></article>
+        <article class="metric card"><span>RMS</span><strong id="rms">-</strong></article>
+        <article class="metric card"><span>dBFS</span><strong id="dbfs">-</strong></article>
+        <article class="metric card"><span>Pitch</span><strong id="pitch">-</strong></article>
+        <article class="metric card"><span>음계</span><strong id="note">-</strong></article>
+        <article class="metric card"><span>Cent</span><strong id="cents">-</strong></article>
+        <article class="metric card"><span>Clarity</span><strong id="clarity">-</strong></article>
+        <article class="metric card"><span>분석 FPS</span><strong id="fps">-</strong></article>
+      </section>
+
+      <section class="card">
+        <h2>입력 전처리 실제 상태</h2>
+        <dl id="trackSettings" class="settings"></dl>
+      </section>
+
+      <section class="card">
+        <h2>터치 + 음성 동시 입력</h2>
+        <p>아래 영역을 누른 채 소리를 내세요. 터치 상태와 현재 음량·음계가 동시에 갱신되면 핵심 입력 경로가 동작하는 것입니다.</p>
+        <div id="touchPad" class="touchPad" role="application" aria-label="터치와 음성 동시 입력 테스트 영역">
+          <strong id="touchState">터치 안 함</strong>
+          <span id="touchAudio">음량 - · 음계 -</span>
+        </div>
+      </section>
+
+      <section class="card notes">
+        <h2>판정 기준</h2>
+        <ul>
+          <li>마이크 권한 요청 및 스트림 획득 성공</li>
+          <li>AudioContext가 running 상태 유지</li>
+          <li>RMS/dBFS가 발성 변화에 즉시 반응</li>
+          <li>70~1000Hz 구간에서 pitch와 음계가 지속 갱신</li>
+          <li>화면 터치 중에도 오디오 분석이 끊기지 않음</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>
