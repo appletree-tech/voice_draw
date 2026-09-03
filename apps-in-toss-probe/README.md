@@ -18,7 +18,7 @@
 
 - `@apps-in-toss/web-framework`: `3.1.1`
 - Vite 기반
-- `webViewProps.type`: `game`
+- Apps in Toss SDK 3.x 설정 파일: `apps-in-toss.config.ts`
 
 앱인토스 WebView에서 일반 Web API를 사용하므로 microphone은 Apps in Toss native permission 배열에 넣지 않습니다. 마이크 권한은 `getUserMedia()`가 직접 요청합니다.
 
@@ -36,11 +36,9 @@ Apps in Toss CLI 빌드 확인:
 npm run ait:build
 ```
 
-## 중요: appName / icon
+## 중요: appName
 
-현재 `granite.config.ts`의 `appName`은 기술검증용으로 `sound-draw`를 넣었습니다. 실제 Apps in Toss 콘솔에서 발급/등록한 appName이 다르면 반드시 콘솔 값으로 변경해야 합니다.
-
-`brand.icon`도 출시용 콘솔 아이콘 URL이 정해지면 채워야 합니다.
+`apps-in-toss.config.ts`의 `appName`은 `sounddraw`로 설정되어 있습니다. Apps in Toss 콘솔에서도 같은 appName을 사용해야 합니다.
 
 ## 실기기 판정 순서
 
