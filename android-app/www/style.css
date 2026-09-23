@@ -1,0 +1,95 @@
+:root{
+  color-scheme:dark;
+  --panel:rgba(17,19,24,.94);
+  --line:rgba(255,255,255,.13);
+  --text:#f5f7fa;
+  --muted:#aeb5c0;
+  --primary:#4d6fff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#cbd2db}
+body{touch-action:none;overscroll-behavior:none}
+button,input,select{font:inherit}
+button{min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.08);color:var(--text);font-weight:700;cursor:pointer}
+button:active{transform:scale(.98)}
+.hidden{display:none!important}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;background:#f7f8fa}
+header,footer{z-index:20;background:var(--panel);color:var(--text);backdrop-filter:blur(14px)}
+header{display:flex;align-items:center;gap:6px;padding:max(7px,env(safe-area-inset-top)) 9px 7px;border-bottom:1px solid var(--line)}
+header button{white-space:nowrap}
+.iconButton{width:38px;height:38px;min-width:38px;min-height:38px;padding:8px;display:grid;place-items:center;border-radius:11px}
+.iconButton svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#courseMenu,#mazeMenu{max-width:104px;overflow:hidden;text-overflow:ellipsis;font-size:13px;background:rgba(77,111,255,.22);border-color:rgba(130,150,255,.4)}
+#mazeMenu{background:rgba(166,91,255,.22);border-color:rgba(196,150,255,.42)}
+#mic{margin-left:auto;min-height:38px;padding:8px 12px;font-size:13px}
+footer{padding:8px 10px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#stage{position:relative;min-height:0;overflow:hidden;background:#f7f8fa}
+#courseCanvas,#canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#courseCanvas{z-index:1;pointer-events:none}
+#canvas{z-index:2}
+#cursor{position:absolute;left:50%;top:50%;width:24px;height:24px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid rgba(0,0,0,.45);box-shadow:0 0 0 2px rgba(255,255,255,.75),0 4px 14px rgba(0,0,0,.18);pointer-events:none;opacity:0;z-index:12}
+#status{position:absolute;left:12px;top:12px;z-index:11;padding:8px 10px;border-radius:999px;background:rgba(17,19,24,.78);border:1px solid rgba(255,255,255,.18);color:white;font-size:12px;font-weight:800;pointer-events:none}
+#preview{position:absolute;right:12px;top:12px;width:108px;height:108px;border-radius:20px;background:rgba(17,19,24,.78);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;z-index:10;pointer-events:none;transition:.2s ease}
+#preview i{display:block;width:24px;height:24px;border-radius:50%;background:hsl(220 85% 55%);border:2px solid rgba(255,255,255,.85)}
+#preview span{position:absolute;left:6px;right:6px;bottom:6px;text-align:center;font-size:11px;color:#dfe5ec}
+.gameMode #undo{display:none}.gameMode #preview{width:82px;height:82px;border-radius:17px}
+.gameMode #preview span{font-size:9px}
+.mazeMode #preview{display:none}
+#gameHint{position:absolute;left:50%;bottom:18px;z-index:15;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 13px;border-radius:999px;background:rgba(17,19,24,.88);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:800;text-align:center;pointer-events:none;box-shadow:0 8px 26px rgba(0,0,0,.18)}
+#gameHint.warning{background:rgba(146,48,42,.94)}
+#gameHint.success{background:rgba(28,117,72,.94)}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meters label{display:grid;grid-template-columns:42px 1fr 46px;gap:7px;align-items:center;color:var(--muted);font-size:12px}
+.meters b{text-align:right;color:var(--text)}
+progress{width:100%;height:8px;accent-color:#8aa4ff}
+details{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+summary{font-size:13px;color:var(--muted)}
+.settings{display:grid;gap:9px;margin-top:9px}
+.settings label{display:grid;grid-template-columns:90px 1fr 48px;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+.settings input,.settings select{width:100%}
+.settings select{min-height:36px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#252a34;color:var(--text)}
+.settings output{text-align:right}
+.modalLayer{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(7,9,13,.9);color:white}
+.modalLayer>section{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:1px solid rgba(255,255,255,.14);border-radius:24px;background:#171a21;box-shadow:0 22px 80px rgba(0,0,0,.4)}
+.modalLayer h1,.modalLayer h2{margin:0 0 10px}
+.modalLayer h1{font-size:28px}
+.modalLayer h2{font-size:22px}
+.modalLayer p{margin:8px 0;color:#c9d0d9;line-height:1.5;font-size:14px}
+.modalLayer .lead{margin-bottom:18px;font-size:16px;color:#eef1f5}
+.modalLayer button{width:100%;margin-top:9px}
+.primaryButton{background:var(--primary);border-color:transparent}
+.mazePrimaryButton{background:linear-gradient(135deg,#7b48e8,#b153db);border-color:transparent}
+.quietButton{background:transparent;color:#bfc7d2}
+.privacy{margin-top:16px!important;font-size:12px!important;color:#9fa8b5!important}
+#error{display:none!important;padding:10px;border-radius:12px;background:rgba(255,80,80,.12);color:#ffb1b1}
+.modalHeader{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.modalHeader p{margin:2px 0}
+.modalHeader .iconButton{width:38px;min-width:38px;margin:0;font-size:24px;line-height:1}
+.courseGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.courseCard{margin:0!important;min-width:0;padding:8px!important;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12)}
+.courseCard:active{transform:scale(.97)}
+.courseCard svg{display:block;width:100%;aspect-ratio:1;border-radius:10px;background:#f1f3f6}
+.courseCard span{display:block;margin-top:6px;font-size:18px;font-weight:900}
+.courseCard small{display:block;margin-top:1px;color:#aeb5c0;font-size:10px;font-weight:600}
+.difficultyGrid{display:grid;gap:10px}
+.difficultyCard{margin:0!important;padding:15px 16px!important;text-align:left;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13)}
+.difficultyCard strong,.difficultyCard span,.difficultyCard small{display:block}
+.difficultyCard strong{font-size:19px;color:#fff}
+.difficultyCard span{margin-top:4px;font-size:14px;color:#dfe4ec}
+.difficultyCard small{margin-top:5px;font-size:12px;line-height:1.4;color:#9fa8b5}
+.difficultyCard[data-maze-difficulty="easy"]{border-left:4px solid #60c77b}
+.difficultyCard[data-maze-difficulty="normal"]{border-left:4px solid #e1b752}
+.difficultyCard[data-maze-difficulty="hard"]{border-left:4px solid #e56c67}
+.resultCard{text-align:center}
+.resultIcon{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:#2aa66b;font-size:42px;font-weight:900}
+.courseFlash{animation:courseFlash .42s ease}
+@keyframes courseFlash{0%,100%{filter:none}45%{filter:saturate(1.8) brightness(.82)}}
+@media(max-width:380px){
+  .iconButton{width:36px;height:36px;min-width:36px;min-height:36px;padding:7px}
+  .iconButton svg{width:20px;height:20px}
+  #mic{min-height:36px;padding:7px 10px;font-size:12px}
+  .courseGrid{gap:7px}
+  .courseCard{padding:6px!important}
+}
+@media(min-width:800px){#app{max-width:680px;margin:0 auto;box-shadow:0 0 0 1px rgba(0,0,0,.1),0 0 60px rgba(0,0,0,.18)}}
+

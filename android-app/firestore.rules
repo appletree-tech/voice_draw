@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /maze_scores/{scoreId} {
+      function signedIn() { return request.auth != null; }
+      function validScore() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['uid', 'nickname', 'difficulty', 'soundBreaks', 'elapsedMs', 'pathLength', 'turns', 'deadEnds', 'createdAt'])
+          && d.keys().hasOnly(['uid', 'nickname', 'difficulty', 'soundBreaks', 'elapsedMs', 'pathLength', 'turns', 'deadEnds', 'createdAt'])
+          && d.uid == request.auth.uid
+          && d.nickname is string && d.nickname.size() > 0 && d.nickname.size() <= 12
+          && d.difficulty in ['easy', 'normal', 'hard']
+          && d.soundBreaks is int && d.soundBreaks >= 0 && d.soundBreaks <= 100000
+          && d.elapsedMs is int && d.elapsedMs >= 100 && d.elapsedMs <= 86400000
+          && d.pathLength is int && d.pathLength >= 0 && d.pathLength <= 10000
+          && d.turns is int && d.turns >= 0 && d.turns <= 10000
+          && d.deadEnds is int && d.deadEnds >= 0 && d.deadEnds <= 10000
+          && d.createdAt == request.time;
+      }
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit != null && request.query.limit <= 100
+        && (request.query.limit <= 30 || resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && validScore() && scoreId.matches(request.auth.uid + '_[A-Za-z0-9-]+');
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

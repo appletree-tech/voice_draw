@@ -1,0 +1,15 @@
+{
+  "name": "Sound Draw",
+  "short_name": "Sound Draw",
+  "description": "소리 크기로 브러시를 조절해 길을 통과하고 그림을 그리는 모바일 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#111318",
+  "orientation": "any",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
+

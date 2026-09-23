@@ -1,0 +1,9 @@
+{
+  "indexes": [{ "collectionGroup": "maze_scores", "queryScope": "COLLECTION", "fields": [
+    { "fieldPath": "difficulty", "order": "ASCENDING" },
+    { "fieldPath": "soundBreaks", "order": "ASCENDING" },
+    { "fieldPath": "elapsedMs", "order": "ASCENDING" },
+    { "fieldPath": "createdAt", "order": "ASCENDING" }
+  ] }],
+  "fieldOverrides": []
+}
