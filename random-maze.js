@@ -409,13 +409,20 @@
     resetResumeControl();
   }
 
+  // 기록 집계(practice-mode.js)에 시도가 끝났음을 알린다: wall · retry · new · exit
+  function emitAttemptReset(reason) {
+    dispatchEvent(new CustomEvent("sounddraw:maze-attempt-reset", { detail: { reason } }));
+  }
+
   function resetAttempt(clear = true) {
+    emitAttemptReset("retry");
     resetProgress();
     if (clear) window.SoundDraw.clearCanvas(false);
     showHint("초록점에서 시작하세요");
   }
 
   function failAtWall() {
+    emitAttemptReset("wall");
     resetProgress();
     window.SoundDraw.cancelStroke();
     window.SoundDraw.clearCanvas(false);
@@ -424,17 +431,24 @@
   }
 
   function showSuccess() {
+    const finishedAt = performance.now();
     complete = true;
     runActive = false;
     resetResumeControl();
     showHint("미로 탈출!", "success", 900);
     const profile = DIFFICULTIES[currentDifficulty];
-    mazeResultText.textContent = `${profile.label} 미로를 완주했어요. 정답 길이 ${mazeModel.metrics.pathLength}칸 · 방향 전환 ${mazeModel.metrics.turns}회`;
+    const { pathLength, turns, deadEnds } = mazeModel.metrics;
+    mazeResultText.textContent = `${profile.label} 미로를 완주했어요. 정답 길이 ${pathLength}칸 · 방향 전환 ${turns}회`;
+    // 골에 닿은 순간의 시각과 미로 지표. 결과창은 잠시 뒤에 열린다.
+    dispatchEvent(new CustomEvent("sounddraw:maze-goal", {
+      detail: { finishedAt, difficulty: profile.key, difficultyLabel: profile.label, pathLength, turns, deadEnds }
+    }));
     setTimeout(() => mazeResult.classList.remove("hidden"), 320);
   }
 
   function createNewMaze(difficultyKey = currentDifficulty) {
     currentDifficulty = DIFFICULTIES[difficultyKey] ? difficultyKey : "easy";
+    emitAttemptReset("new");
     mazeModel = generateMaze(currentDifficulty);
     resetProgress();
     window.SoundDraw.clearCanvas(false);
@@ -467,6 +481,7 @@
   }
 
   function deactivate() {
+    if (active) emitAttemptReset("exit");
     active = false;
     resetProgress();
     mazeModel = null;

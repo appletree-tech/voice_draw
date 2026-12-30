@@ -61,7 +61,9 @@ async function runMaze(page, input, solution, { silences = 0, overshootMs = 300 
 }
 
 test.describe("랜덤 미로 기록", () => {
-  test.fail("완료 시간·소리 끊김·막다른 길을 실제 주행대로 기록한다", async ({ page, pageErrors }, testInfo) => {
+  test.describe.configure({ timeout: 90_000 });
+
+  test("완료 시간·소리 끊김·막다른 길을 실제 주행대로 기록한다", async ({ page, pageErrors }, testInfo) => {
     await page.goto("/");
     await page.waitForTimeout(2500); // 메뉴에서 보낸 시간(완료 시간에 들어가면 안 됨)
     await openMaze(page, "easy", testInfo);
@@ -78,6 +80,10 @@ test.describe("랜덤 미로 기록", () => {
     const trueElapsed = probe.goalAt - probe.downs[0];
     expect(probe.events).toHaveLength(1);
     const result = probe.events[0];
+    testInfo.annotations.push({ type: "maze", description: JSON.stringify({
+      trueElapsed: Math.round(trueElapsed), elapsedMs: result.elapsedMs, soundBreaks: result.soundBreaks,
+      deadEnds: result.deadEnds, solverDeadEnds: solution.deadEnds, pathLength: result.pathLength
+    }) });
     expect(Math.abs(result.elapsedMs - trueElapsed)).toBeLessThanOrEqual(50);
     expect(result.soundBreaks).toBe(3);
     expect(result).toMatchObject({
@@ -91,7 +97,7 @@ test.describe("랜덤 미로 기록", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test.fail("벽에 닿으면 기록이 처음부터 다시 시작된다", async ({ page }, testInfo) => {
+  test("벽에 닿으면 기록이 처음부터 다시 시작된다", async ({ page }, testInfo) => {
     await page.goto("/");
     await openMaze(page, "easy", testInfo);
     await waitVoice(page, true);
