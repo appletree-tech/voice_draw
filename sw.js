@@ -1,15 +1,16 @@
-const CACHE = "sound-draw-v40-lazy-ranking";
+const CACHE = "sound-draw-v41-voice-settings";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=38",
+  "./style.css?v=41",
   "./ranking.css?v=36",
   "./design.css?v=36",
   "./pitch.js?v=39",
-  "./app.js?v=39",
-  "./maze-game.js?v=37",
+  "./settings.js?v=41",
+  "./app.js?v=41",
+  "./maze-game.js?v=41",
   "./practice-mode.js?v=38",
-  "./random-maze.js?v=37",
+  "./random-maze.js?v=41",
   "./ranking.js?v=40",
   "./manifest.json?v=29",
   "./icon.svg"

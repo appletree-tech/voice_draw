@@ -330,6 +330,8 @@
     courseCtx.arc(geometry.goal.x, geometry.goal.y, geometry.markerRadius, 0, Math.PI * 2);
     courseCtx.fill();
     courseCtx.stroke();
+    window.SoundDrawMarkers?.draw(courseCtx, geometry.start, geometry.markerRadius, "start");
+    window.SoundDrawMarkers?.draw(courseCtx, geometry.goal, geometry.markerRadius, "goal");
     courseCtx.restore();
 
     maskCanvas.width = Math.ceil(geometry.width);

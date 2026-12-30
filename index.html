@@ -8,7 +8,7 @@
   <title>Sound Draw</title>
   <link rel="manifest" href="manifest.json?v=29">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="style.css?v=41">
   <link rel="stylesheet" href="ranking.css?v=36">
 </head>
 <body>
@@ -22,6 +22,9 @@
     </button>
     <button id="save" class="iconButton" type="button" aria-label="PNG 저장" title="PNG 저장">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M5 18v3h14v-3"/></svg>
+    </button>
+    <button id="openSettings" class="iconButton" type="button" aria-label="소리·조작 설정" title="소리·조작 설정">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
     </button>
     <button id="courseMenu" class="hidden" type="button" aria-label="연습 코스 선택">ㄱ 코스</button>
     <button id="mazeMenu" class="hidden" type="button" aria-label="미로 난이도 선택">미로 · 쉬움</button>
@@ -70,6 +73,7 @@
     <button id="openRanking" type="button">미로 랭킹</button>
     <button id="startMic" type="button">자유 그리기</button>
     <button id="startDemo" class="quietButton hidden" type="button" aria-hidden="true" tabindex="-1">마이크 없이 수동 테스트</button>
+    <button id="openSettingsFromStart" class="quietButton" type="button">소리·조작 설정</button>
     <p class="privacy">소리는 기기 안에서만 분석되며 저장하거나 전송하지 않습니다.</p>
     <p id="error"></p>
   </section>
@@ -163,11 +167,66 @@
   </section>
 </div>
 
+<div id="settingsLayer" class="modalLayer hidden" aria-modal="true" role="dialog" aria-labelledby="settingsTitle">
+  <section class="settingsCard">
+    <div class="modalHeader">
+      <div>
+        <h2 id="settingsTitle">소리·조작 설정</h2>
+        <p>이 기기에만 저장돼요. 목소리는 저장하지 않아요.</p>
+      </div>
+      <button id="closeSettings" class="iconButton" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="settingsGroup">
+      <h3>내 목소리 맞추기</h3>
+      <p id="voiceProfileStatus">기본 소리 설정을 쓰고 있어요.</p>
+      <button id="startCalibration" class="primaryButton" type="button">내 목소리 맞추기 (30초)</button>
+      <div id="calibrationPanel" class="calibrationPanel hidden" data-phase="" data-step="" aria-live="polite">
+        <p id="calibrationStep"></p>
+        <label>소리 크기 <progress id="calibrationLevel" max="100" value="0"></progress></label>
+        <label>진행 <progress id="calibrationProgress" max="100" value="0"></progress></label>
+        <button id="calibrationAction" class="primaryButton" type="button">시작</button>
+        <button id="calibrationRetry" class="hidden" type="button">다시</button>
+        <button id="calibrationRange" class="hidden" type="button">낮은·높은 소리도 맞추기 (선택)</button>
+        <button id="calibrationSave" class="primaryButton hidden" type="button">저장</button>
+        <button id="calibrationCancel" class="quietButton" type="button">그만하기</button>
+      </div>
+      <button id="resetVoiceProfile" class="quietButton" type="button">기본 소리 설정으로</button>
+      <p class="settingsNote">미로 게임은 랭킹 기록이 공정하도록 기본 소리 설정을 써요.</p>
+    </div>
+    <div class="settingsGroup">
+      <h3>색</h3>
+      <div class="segmented" role="group" aria-label="색 모드">
+        <button type="button" data-color-mode="continuous" aria-pressed="true">다채로운 색</button>
+        <button type="button" data-color-mode="simple" aria-pressed="false">단순한 색</button>
+      </div>
+      <label class="toggleRow"><input id="personalPitch" type="checkbox"> 내 음역에 맞춰 색 쓰기</label>
+      <p id="personalPitchHint" class="settingsNote"></p>
+    </div>
+    <div class="settingsGroup">
+      <h3>커서 높이</h3>
+      <p>손가락에 가리지 않도록 터치한 곳보다 위에 커서를 보여요.</p>
+      <div class="segmented" role="group" aria-label="커서 높이">
+        <button type="button" data-offset="0" aria-pressed="false">0</button>
+        <button type="button" data-offset="30" aria-pressed="false">30</button>
+        <button type="button" data-offset="60" aria-pressed="true">60 기본</button>
+        <button type="button" data-offset="90" aria-pressed="false">90</button>
+      </div>
+    </div>
+    <div class="settingsGroup">
+      <h3>연습 코스</h3>
+      <label class="toggleRow"><input id="wideCourses" type="checkbox"> 연습 통로 넓게 (1.3배)</label>
+    </div>
+    <p id="settingsStorageNote" class="settingsNote hidden">이 브라우저에서는 설정을 저장할 수 없어 이번에만 적용돼요.</p>
+    <button id="resetAllSettings" class="quietButton" type="button">모든 설정을 기본값으로</button>
+  </section>
+</div>
+
 <script src="pitch.js?v=39"></script>
-<script src="app.js?v=39"></script>
-<script src="maze-game.js?v=37"></script>
+<script src="settings.js?v=41"></script>
+<script src="app.js?v=41"></script>
+<script src="maze-game.js?v=41"></script>
 <script src="practice-mode.js?v=38"></script>
-<script src="random-maze.js?v=37"></script>
+<script src="random-maze.js?v=41"></script>
 <script type="module" src="ranking.js?v=40"></script>
 </body>
 </html>

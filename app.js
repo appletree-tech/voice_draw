@@ -52,6 +52,10 @@
     { max: 749, color: "rgb(255 255 255)" }
   ];
 
+  // 소리·조작 설정(settings.js). 랜덤 미로는 랭킹 기록이 공정하도록 기본 소리 설정을 쓴다.
+  let settings = window.SoundDrawSettings?.get() || null;
+  let voiceOverride = null;
+
   let dpr = 1;
   let audioContext = null;
   let audioSource = null;
@@ -88,6 +92,25 @@
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  // 문턱(gate) 아래는 소리 없음, base~base+range를 붓 크기 0~100%로 쓴다.
+  function activeVoice() {
+    if (voiceOverride) return voiceOverride;
+    const profile = settings?.voice;
+    if (!profile || document.body.classList.contains("mazeMode")) {
+      return { gate: Number(threshold.value) / 1000, base: .012, range: .22 };
+    }
+    const base = Math.max(profile.floor, profile.soft * .5);
+    return { gate: profile.floor, base, range: Math.max(.01, profile.loud - base) };
+  }
+
+  // 내 음역 색: 맞춘 낮은 음~높은 음을 팔레트 앞쪽(검정~분홍)에 나눠 쓴다. 금색은 그대로 750 Hz 이상.
+  function colorPitchFor(pitch) {
+    const voice = settings?.voice;
+    if (!settings?.personalPitch || !voice?.lowHz || !voice?.highHz) return pitch;
+    const t = clamp(Math.log(pitch / voice.lowHz) / Math.log(voice.highHz / voice.lowHz), 0, 1) * .91;
+    return COLOR_MIN_HZ * Math.pow(COLOR_WHITE_HZ / COLOR_MIN_HZ, t);
   }
 
   function map(value, inMin, inMax, outMin, outMax) {
@@ -261,7 +284,7 @@
 
   function pitchStyle(pitch, isGold = false) {
     if (isGold) return { color: "#d4af37", isGold: true };
-    const safe = clamp(pitch || COLOR_MIN_HZ, COLOR_MIN_HZ, COLOR_WHITE_HZ);
+    const safe = clamp(colorPitchFor(pitch || COLOR_MIN_HZ), COLOR_MIN_HZ, COLOR_WHITE_HZ);
     if (activeColorMode === COLOR_MODE_SIMPLE) {
       return { color: simpleColorAt(safe), isGold: false };
     }
@@ -339,7 +362,8 @@
   }
 
   function updateVisuals() {
-    const volume = clamp((currentRms - .012) / .22, 0, 1);
+    const voice = activeVoice();
+    const volume = clamp((currentRms - voice.base) / voice.range, 0, 1);
     if (voiceActive) {
       const targetSize = map(Math.pow(volume, 1.5), 0, 1, Number(minSize.value), Number(maxSize.value));
       brushSize += (targetSize - brushSize) * .25;
@@ -377,7 +401,7 @@
   }
 
   function likelyVoice(level, pitch, clarity) {
-    return level >= Number(threshold.value) / 1000 && pitch >= 70 && pitch <= 1000 && clarity >= .48;
+    return level >= activeVoice().gate && pitch >= 70 && pitch <= 1000 && clarity >= .48;
   }
 
   function teardownAudioGraph() {
@@ -503,7 +527,7 @@
 
   function point(event) {
     const rect = stage.getBoundingClientRect();
-    const offsetY = event.pointerType === "touch" ? TOUCH_OFFSET_Y : 0;
+    const offsetY = event.pointerType === "touch" ? settings?.offsetY ?? TOUCH_OFFSET_Y : 0;
     return {
       x: clamp(event.clientX - rect.left, 0, rect.width),
       y: clamp(event.clientY - rect.top - offsetY, 0, rect.height)
@@ -560,7 +584,7 @@
     } else if (micRunning && analyser && samples) {
       analyser.getFloatTimeDomainData(samples);
       currentRms = PitchDetector.rms(samples);
-      const gate = Number(threshold.value) / 1000;
+      const gate = activeVoice().gate;
       if (currentRms < gate) {
         currentPitch = null;
         currentClarity = 0;
@@ -671,12 +695,12 @@
 
   $("startMic").onclick = () => {
     window.SoundDrawGame?.deactivate();
-    setColorMode(COLOR_MODE_CONTINUOUS);
+    setColorMode(settings?.colorMode);
     startMicrophone();
   };
   $("startDemo").onclick = () => {
     window.SoundDrawGame?.deactivate();
-    setColorMode(COLOR_MODE_CONTINUOUS);
+    setColorMode(settings?.colorMode);
     setDemo(true);
   };
   $("mic").onclick = () => micRunning ? stopMicrophone(false) : startMicrophone();
@@ -699,6 +723,12 @@
     const update = () => { output.textContent = input.value; };
     input.addEventListener("input", update);
     update();
+  });
+
+  addEventListener("sounddraw:settings-change", event => {
+    const colorChanged = event.detail.colorMode !== settings?.colorMode || event.detail.personalPitch !== settings?.personalPitch;
+    settings = event.detail;
+    if (colorChanged) setColorMode(settings.colorMode);
   });
 
   addEventListener("resize", () => resizeDrawingCanvas(true), { passive: true });
@@ -740,6 +770,8 @@
     clearCanvas,
     saveImage,
     cancelStroke: resetStroke,
+    // 목소리 맞추기 중에만 쓰는 임시 소리 설정({ gate, base, range }), null이면 해제
+    setVoiceOverride: voice => { voiceOverride = voice || null; },
     getState: () => ({
       brushSize,
       voiceActive,
@@ -747,6 +779,10 @@
       demoMode,
       touching,
       touchPoint: { ...touchPoint },
+      rms: currentRms,
+      pitch: currentPitch,
+      clarity: currentClarity,
+      brushColor,
       dpr
     }),
     getStageRect: () => stage.getBoundingClientRect(),
@@ -757,7 +793,7 @@
     addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   }
   resizeDrawingCanvas(false);
-  setColorMode(COLOR_MODE_CONTINUOUS);
+  setColorMode(settings?.colorMode);
   updateDemoUi();
   requestAnimationFrame(audioLoop);
   dispatchEvent(new Event("sounddraw:ready"));
