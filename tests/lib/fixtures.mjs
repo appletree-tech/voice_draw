@@ -9,7 +9,8 @@ export const test = base.extend({
   fakeMic: [true, { option: true }],
   // test.use에 배열을 바로 넘기면 [값, 옵션]으로 해석되므로 객체로 감싼다: test.use({ firestore: { docs } })
   firestore: [{ docs: [] }, { option: true }],
-  allowAborted: [[], { option: true }],
+  // 일부러 CDN을 끊는 테스트가 중단을 허용할 URL 패턴: test.use({ allowAborted: { patterns: [/.../] } })
+  allowAborted: [{ patterns: [] }, { option: true }],
 
   network: [async ({ context }, use) => {
     await use(context.__soundDrawNetwork);
@@ -19,7 +20,7 @@ export const test = base.extend({
     const network = await prepareContext(context, { fakeMic, firebaseDocs: firestore.docs });
     context.__soundDrawNetwork = network;
     await use(context);
-    await network.assertNoExternalTraffic({ allowAborted });
+    await network.assertNoExternalTraffic({ allowAborted: allowAborted.patterns });
   },
 
   pageErrors: async ({ page }, use) => {

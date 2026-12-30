@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v39-stroke-snapshot-yin";
+const CACHE = "sound-draw-v40-lazy-ranking";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const ASSETS = [
   "./maze-game.js?v=37",
   "./practice-mode.js?v=38",
   "./random-maze.js?v=37",
-  "./ranking.js?v=29",
+  "./ranking.js?v=40",
   "./manifest.json?v=29",
   "./icon.svg"
 ];
