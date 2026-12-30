@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v36-scrollable-dialogs";
+const CACHE = "sound-draw-v37-single-pointer";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,10 +6,10 @@ const ASSETS = [
   "./ranking.css?v=36",
   "./design.css?v=36",
   "./pitch.js?v=29",
-  "./app.js?v=29",
-  "./maze-game.js?v=29",
+  "./app.js?v=37",
+  "./maze-game.js?v=37",
   "./practice-mode.js?v=35",
-  "./random-maze.js?v=35",
+  "./random-maze.js?v=37",
   "./ranking.js?v=29",
   "./manifest.json?v=29",
   "./icon.svg"

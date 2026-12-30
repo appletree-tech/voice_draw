@@ -295,13 +295,13 @@ hasProgress = false;
 courseProgress = 0;
 lastPaintedPoint = null;
 }
-function resetAttempt(clear = true) {
+function resetAttempt(clear = true, message = "커서를 초록점에 맞추세요") {
 runActive = false;
 complete = false;
 resetResumeControl();
 resetProgress();
 if (clear) window.SoundDraw.clearCanvas(false);
-showHint("커서를 초록점에 맞추세요");
+showHint(message);
 }
 function failAtWall() {
 runActive = false;
@@ -451,7 +451,7 @@ populateCourseGrid();
 // 무음 중에는 app.js의 실제 pointermove 처리를 막아 진행 위치를 고정한다.
 // 소리가 돌아오면 마지막 색칠 위치를 기준으로 손가락의 상대 이동량만 적용한다.
 stage.addEventListener("pointermove", event => {
-if (syntheticPointerEvents.has(event)) return;
+if (syntheticPointerEvents.has(event) || !event.isPrimary) return;
 if (!activeCourse || !runActive || complete) return;
 const state = window.SoundDraw.getState();
 if (!resumeMode && state.voiceActive) return;
@@ -489,12 +489,17 @@ clientY: rect.top + virtualPoint.y
 syntheticPointerEvents.add(synthetic);
 stage.dispatchEvent(synthetic);
 }, { capture: true, passive: false });
-stage.addEventListener("pointerdown", () => {
+stage.addEventListener("pointerdown", event => {
+if (!event.isPrimary) return;
 resetResumeControl();
 previousVoiceActive = window.SoundDraw.getState().voiceActive;
 }, { capture: true });
-stage.addEventListener("pointerup", resetResumeControl, { capture: true });
-stage.addEventListener("pointercancel", resetResumeControl, { capture: true });
+stage.addEventListener("pointerup", event => {
+if (event.isPrimary) resetResumeControl();
+}, { capture: true });
+stage.addEventListener("pointercancel", event => {
+if (event.isPrimary) resetResumeControl();
+}, { capture: true });
 function monitorVoiceState() {
 const state = window.SoundDraw.getState();
 if (activeCourse && runActive && !complete) {
@@ -530,9 +535,16 @@ window.SoundDraw.stopMicrophone(false);
 deactivate();
 startLayer.classList.remove("hidden");
 });
+// 진행 중에 무대 크기가 바뀌면 코스 좌표가 달라지므로 초록점에서 다시 시작한다.
 addEventListener("sounddraw:resize", () => {
-if (activeCourse) drawCourse();
-else resizeCourseCanvas();
+if (!activeCourse) {
+resizeCourseCanvas();
+return;
+}
+const before = geometry && { width: geometry.width, height: geometry.height };
+drawCourse();
+const resized = before && (Math.abs(geometry.width - before.width) > 2 || Math.abs(geometry.height - before.height) > 2);
+if (resized && hasProgress && !complete) resetAttempt(true, "화면 크기가 바뀌어 초록점에서 다시 시작해요");
 });
 resizeCourseCanvas();
 })();

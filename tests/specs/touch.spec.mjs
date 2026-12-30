@@ -1,7 +1,8 @@
 import { test, expect } from "../lib/fixtures.mjs";
 import {
-  isPhone, openPracticeCourse, paintedPixels, pointerInput, practicePoints, stageBox, startFreeDraw, waitForVoice
+  isPhone, openMaze, openPracticeCourse, paintedPixels, pointerInput, practicePoints, stageBox, startFreeDraw, waitForVoice
 } from "../lib/app.mjs";
+import { solveMaze } from "../lib/maze-solver.mjs";
 
 // 무대 기준 CSS 픽셀 영역 안에서 칠해진 화소의 경계 상자
 async function paintedBox(page, region) {
@@ -37,7 +38,7 @@ async function dot(page, input, box, x, y) {
 }
 
 test.describe("터치 입력", () => {
-  test.fail("두 번째 손가락이 닿아도 두 손가락 사이에 선이 생기지 않는다", async ({ page }, testInfo) => {
+  test("두 번째 손가락이 닿아도 두 손가락 사이에 선이 생기지 않는다", async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), "실제 멀티터치는 휴대폰 프로젝트에서만 확인한다");
     await page.goto("/");
     await startFreeDraw(page, testInfo);
@@ -58,7 +59,7 @@ test.describe("터치 입력", () => {
     expect(await paintedPixels(page, [140, 200, box.width - 280, 140])).toBe(0);
   });
 
-  test.fail("연습 중 다른 손가락이 잠깐 닿았다 떨어져도 첫 손가락으로 계속 칠한다", async ({ page }, testInfo) => {
+  test("연습 중 다른 손가락이 잠깐 닿았다 떨어져도 첫 손가락으로 계속 칠한다", async ({ page }, testInfo) => {
     await page.goto("/");
     await openPracticeCourse(page, "ㄱ", testInfo);
     await waitForVoice(page);
@@ -82,7 +83,7 @@ test.describe("터치 입력", () => {
     await input.up();
   });
 
-  test.fail("화면 크기가 바뀌어도 그림이 늘어나지 않고, 돌아오면 잘렸던 부분도 그대로다", async ({ page }, testInfo) => {
+  test("화면 크기가 바뀌어도 그림이 늘어나지 않고, 돌아오면 잘렸던 부분도 그대로다", async ({ page }, testInfo) => {
     await page.goto("/");
     await startFreeDraw(page, testInfo);
     await waitForVoice(page);
@@ -120,4 +121,64 @@ test.describe("터치 입력", () => {
       for (const key of ["x", "y", "w", "h"]) expect(Math.abs(again[key] - before[key]), key).toBeLessThanOrEqual(1.5);
     }
   });
+
+  test("화면 크기가 바뀐 뒤 실행 취소해도 그림을 늘리지 않는다", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await startFreeDraw(page, testInfo);
+    await waitForVoice(page);
+    const portrait = page.viewportSize();
+    const box = await stageBox(page);
+    const input = await pointerInput(page, testInfo);
+    await dot(page, input, box, 150, 150);
+    const before = await paintedBox(page, [100, 100, 100, 100]);
+    await dot(page, input, box, 260, 150);
+    await page.setViewportSize(isPhone(testInfo)
+      ? { width: portrait.height, height: portrait.width }
+      : { width: portrait.width, height: 450 });
+    await page.waitForTimeout(400);
+    await page.click("#undo");
+    await expect.poll(() => paintedPixels(page, [210, 100, 100, 100])).toBe(0);
+    const after = await paintedBox(page, [100, 100, 100, 100]);
+    expect(after).not.toBeNull();
+    for (const key of ["x", "y", "w", "h"]) expect(Math.abs(after[key] - before[key]), key).toBeLessThanOrEqual(1.5);
+  });
+
+  test("미로 진행 중 화면 크기가 바뀌면 기록과 함께 초록점에서 다시 시작한다", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await openMaze(page, "easy", testInfo);
+    await waitForVoice(page);
+    const solution = await solveMaze(page, "easy");
+    const [first, second] = solution.points.map(point => ({ x: solution.stageLeft + point.x, y: solution.stageTop + point.y }));
+    await page.evaluate(() => {
+      window.__resets = [];
+      addEventListener("sounddraw:maze-attempt-reset", event => window.__resets.push(event.detail.reason));
+    });
+    const input = await pointerInput(page, testInfo);
+    await input.down(first);
+    for (let i = 1; i <= 10; i++) await input.move({ x: first.x + (second.x - first.x) * i / 20, y: first.y + (second.y - first.y) * i / 20 });
+    expect(await paintedPixels(page)).toBeGreaterThan(0);
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: size.width, height: size.height - 120 });
+    await expect(page.locator("#gameHint")).toHaveText("화면 크기가 바뀌어 초록점에서 다시 시작해요");
+    expect(await page.evaluate(() => window.__resets)).toEqual(["resize"]);
+    expect(await paintedPixels(page)).toBe(0);
+    await input.up();
+  });
+
+  test("연습 진행 중 화면 크기가 바뀌면 초록점에서 다시 시작한다", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await openPracticeCourse(page, "ㄱ", testInfo);
+    await waitForVoice(page);
+    const [start, corner] = practicePoints(await stageBox(page), [[12, 12], [88, 12]]);
+    const input = await pointerInput(page, testInfo);
+    await input.down(start);
+    for (let i = 1; i <= 10; i++) await input.move({ x: start.x + (corner.x - start.x) * i / 40, y: start.y });
+    expect(await paintedPixels(page)).toBeGreaterThan(0);
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: size.width, height: size.height - 120 });
+    await expect(page.locator("#gameHint")).toHaveText("화면 크기가 바뀌어 초록점에서 다시 시작해요");
+    expect(await paintedPixels(page)).toBe(0);
+    await input.up();
+  });
 });
+
