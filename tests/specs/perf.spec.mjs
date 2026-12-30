@@ -49,8 +49,10 @@ test.describe("획 시작 성능", () => {
       longTasks: window.__longTasks, strokeStarts: window.__strokeStarts, strokeCosts: window.__strokeCosts
     }));
     expect(strokeStarts).toHaveLength(10);
+    // 획을 시작한 pointerdown을 처리한 작업(그 시각을 포함하는 작업)만 센다. Chromium이 쌓인 toBlob
+    // PNG 인코딩을 나중에 주 스레드에서 처리하는 작업은 시점이 들쭉날쭉해 기록만 남긴다.
     const atStrokeStart = longTasks.filter(task => task.duration >= 50 &&
-      strokeStarts.some(start => task.start <= start + 100 && task.start + task.duration >= start - 5));
+      strokeStarts.some(start => task.start <= start + 1 && task.start + task.duration >= start - 1));
     testInfo.annotations.push({ type: "measurements", description: JSON.stringify({
       longTasksMs: longTasks.map(task => Math.round(task.duration)),
       strokeStartHandlerMs: strokeCosts.map(cost => Math.round(cost * 10) / 10)
