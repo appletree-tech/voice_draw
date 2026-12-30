@@ -18,6 +18,7 @@
   const demoPitch = $("demoPitch");
   const colorMode = $("colorMode");
   const colorModeOutput = $("colorModeOutput");
+  const micResume = $("micResume");
   const median = PitchDetector.createMedian(5);
 
   const TOUCH_OFFSET_Y = 60;
@@ -58,6 +59,8 @@
   let analyser = null;
   let samples = null;
   let micRunning = false;
+  // 마이크가 켜진 채 화면을 떠났으면 돌아왔을 때 "다시 켜기" 버튼을 보인다.
+  let micResumeNeeded = false;
   let demoMode = false;
   let lastPitchAt = 0;
   let activeColorMode = COLOR_MODE_CONTINUOUS;
@@ -369,6 +372,29 @@
     samples = null;
   }
 
+  function showMicResume(message) {
+    micResume.textContent = message;
+    micResume.classList.remove("hidden");
+  }
+
+  function hideMicResume() {
+    micResume.classList.add("hidden");
+  }
+
+  // 다른 앱이 마이크를 가져가거나 장치가 빠지면 트랙이 끝난다.
+  function handleTrackEnded(track) {
+    if (!micRunning || !stream?.getAudioTracks().includes(track)) return;
+    stopMicrophone(true);
+    showMicResume("마이크가 끊겼어요. 눌러서 다시 켜기");
+  }
+
+  // 전화 수신 등으로 오디오가 멈추면(iOS의 interrupted 포함) 다시 켜는 버튼을 보인다.
+  function handleAudioStateChange(event) {
+    if (event.target !== audioContext || !micRunning || audioContext.state === "running") return;
+    stopMicrophone(false);
+    showMicResume("마이크가 끊겼어요. 눌러서 다시 켜기");
+  }
+
   function streamReusable() {
     const tracks = stream?.getAudioTracks?.() || [];
     return tracks.length > 0 && tracks.every(track => track.readyState === "live");
@@ -393,13 +419,17 @@
           },
           video: false
         });
+        stream.getAudioTracks().forEach(track => {
+          track.addEventListener("ended", () => handleTrackEnded(track), { once: true });
+        });
       }
       stream.getAudioTracks().forEach(track => { track.enabled = true; });
 
       if (!audioContext || audioContext.state === "closed") {
         audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+        audioContext.addEventListener("statechange", handleAudioStateChange);
       }
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state !== "running") await audioContext.resume();
       teardownAudioGraph();
       audioSource = audioContext.createMediaStreamSource(stream);
       analyser = audioContext.createAnalyser();
@@ -408,6 +438,8 @@
       audioSource.connect(analyser);
       samples = new Float32Array(analyser.fftSize);
       micRunning = true;
+      micResumeNeeded = false;
+      hideMicResume();
       $("mic").textContent = "마이크 중지";
       startLayer.classList.add("hidden");
       return true;
@@ -420,6 +452,7 @@
   }
 
   function stopMicrophone(release = false) {
+    hideMicResume();
     teardownAudioGraph();
     if (release) {
       stream?.getTracks().forEach(track => track.stop());
@@ -654,14 +687,35 @@
 
   addEventListener("resize", () => resizeDrawingCanvas(true), { passive: true });
   addEventListener("orientationchange", () => setTimeout(() => resizeDrawingCanvas(true), 150));
+  // 앱을 내리거나 다른 화면으로 가면 마이크를 완전히 끈다(휴대폰의 마이크 사용 표시도 꺼짐).
+  // iOS는 사용자 동작이 있어야 다시 켤 수 있으므로 돌아오면 버튼으로 다시 켠다.
+  function releaseMicrophoneInBackground() {
+    if (micRunning) micResumeNeeded = true;
+    if (micRunning || stream) stopMicrophone(true);
+  }
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      if (touching && window.SoundDrawGame?.active) window.SoundDrawGame.onPointerUp(touchPoint, brushSize);
       touching = false;
       resetStroke();
       cursor.style.opacity = "0";
+      releaseMicrophoneInBackground();
+    } else if (micResumeNeeded) {
+      micResumeNeeded = false;
+      showMicResume("마이크 다시 켜기");
     }
   });
-  addEventListener("pagehide", () => stopMicrophone(true), { once: true });
+  addEventListener("pagehide", releaseMicrophoneInBackground);
+  addEventListener("pageshow", event => {
+    if (!event.persisted || !micResumeNeeded) return;
+    micResumeNeeded = false;
+    showMicResume("마이크 다시 켜기");
+  });
+  // 버튼 누름이 그리기 터치로 처리되지 않게 무대까지 전달하지 않는다.
+  micResume.addEventListener("pointerdown", event => event.stopPropagation());
+  micResume.addEventListener("pointerup", event => event.stopPropagation());
+  micResume.addEventListener("click", () => startMicrophone());
 
   window.SoundDraw = {
     startMicrophone,

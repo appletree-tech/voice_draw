@@ -1,14 +1,14 @@
-const CACHE = "sound-draw-v37-single-pointer";
+const CACHE = "sound-draw-v38-mic-lifecycle";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=29",
+  "./style.css?v=38",
   "./ranking.css?v=36",
   "./design.css?v=36",
   "./pitch.js?v=29",
-  "./app.js?v=37",
+  "./app.js?v=38",
   "./maze-game.js?v=37",
-  "./practice-mode.js?v=35",
+  "./practice-mode.js?v=38",
   "./random-maze.js?v=37",
   "./ranking.js?v=29",
   "./manifest.json?v=29",

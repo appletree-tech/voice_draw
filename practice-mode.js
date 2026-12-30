@@ -110,7 +110,10 @@
 
     let rankingReturnTarget = "main";
 
+    // 메뉴로 메인에 돌아오면 진행 중인 게임과 마이크 분석을 멈춘다(처음으로 버튼과 같은 동작).
     function showMain() {
+      window.SoundDraw?.stopMicrophone(false);
+      window.SoundDrawGame?.deactivate?.();
       mazeHub.classList.add("hidden");
       coursePicker.classList.add("hidden");
       difficultyLayer.classList.add("hidden");
@@ -132,11 +135,7 @@
       homeButton.classList.remove("hidden");
     });
 
-    homeButton.addEventListener("click", () => {
-      window.SoundDraw?.stopMicrophone(false);
-      window.SoundDrawGame?.deactivate?.();
-      showMain();
-    });
+    homeButton.addEventListener("click", showMain);
 
     mazeButton.addEventListener("click", showMazeHub);
     document.getElementById("closeMazeHub").addEventListener("click", showMain);
