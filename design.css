@@ -64,7 +64,10 @@ progress{accent-color:var(--cyan)}
   border:1px solid rgba(255,255,255,.13);
   background:linear-gradient(180deg,rgba(31,40,72,.96),rgba(19,25,47,.98));
   box-shadow:var(--shadow);
-  overflow:hidden;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
 }
 .modalLayer>section::before{
   content:"";

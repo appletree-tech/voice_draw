@@ -37,7 +37,7 @@ const sectionScrollTop = (page, layer) => page.evaluate(layer => document.queryS
 test.describe("작은 화면의 대화상자", () => {
   test.use({ viewport: { width: 375, height: 560 } });
 
-  test.fail("미로 결과 카드를 스크롤해 아래쪽 버튼까지 누를 수 있다", async ({ page }, testInfo) => {
+  test("미로 결과 카드를 스크롤해 아래쪽 버튼까지 누를 수 있다", async ({ page }, testInfo) => {
     await page.goto("/");
     await page.evaluate(() => {
       document.getElementById("startLayer").classList.add("hidden");
@@ -65,7 +65,7 @@ test.describe("랭킹 목록", () => {
   }));
   test.use({ firestore: { docs } });
 
-  test.fail("30위까지 손으로 스크롤해 볼 수 있다", async ({ page }, testInfo) => {
+  test("30위까지 손으로 스크롤해 볼 수 있다", async ({ page }, testInfo) => {
     await page.goto("/");
     await tapOrClick(page, "#openMazeHub", testInfo);
     await tapOrClick(page, "#openGameMenu", testInfo);

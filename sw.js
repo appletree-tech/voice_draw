@@ -1,10 +1,10 @@
-const CACHE = "sound-draw-v35-maze-score-events";
+const CACHE = "sound-draw-v36-scrollable-dialogs";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css?v=29",
-  "./ranking.css?v=29",
-  "./design.css?v=32",
+  "./ranking.css?v=36",
+  "./design.css?v=36",
   "./pitch.js?v=29",
   "./app.js?v=29",
   "./maze-game.js?v=29",
