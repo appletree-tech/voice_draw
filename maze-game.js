@@ -57,6 +57,29 @@ return Math.max(min, Math.min(max, value));
 function distance(a, b) {
 return Math.hypot(a.x - b.x, a.y - b.y);
 }
+// 설정의 "연습 통로 넓게"(1.3배). 랜덤 미로(random-maze.js)에는 적용하지 않는다.
+function courseWidthScale() {
+return window.SoundDrawSettings?.get().wideCourses ? 1.3 : 1;
+}
+// 색 말고 모양으로도 출발(▶)과 도착(■)을 구분한다.
+function drawMarkerShape(ctx, center, radius, kind) {
+ctx.save();
+ctx.fillStyle = "#fff";
+ctx.beginPath();
+if (kind === "start") {
+const size = radius * .55;
+ctx.moveTo(center.x - size * .6, center.y - size);
+ctx.lineTo(center.x + size, center.y);
+ctx.lineTo(center.x - size * .6, center.y + size);
+ctx.closePath();
+} else {
+const half = radius * .42;
+ctx.rect(center.x - half, center.y - half, half * 2, half * 2);
+}
+ctx.fill();
+ctx.restore();
+}
+window.SoundDrawMarkers = { draw: drawMarkerShape };
 function projectToSegment(point, from, to) {
 const dx = to.x - from.x;
 const dy = to.y - from.y;
@@ -137,7 +160,8 @@ const points = course.points.map(([px, py]) => ({
 x: x + px / 100 * size,
 y: y + py / 100 * size
 }));
-const corridorWidth = clamp(size * course.width, 34, 58);
+const widthScale = courseWidthScale();
+const corridorWidth = clamp(size * course.width * widthScale, 34, 58 * widthScale);
 const markerRadius = clamp(corridorWidth * .32, 14, 21);
 const segments = [];
 let totalLength = 0;
@@ -271,6 +295,8 @@ courseCtx.beginPath();
 courseCtx.arc(goal.x, goal.y, markerRadius, 0, Math.PI * 2);
 courseCtx.fill();
 courseCtx.stroke();
+drawMarkerShape(courseCtx, start, markerRadius, "start");
+drawMarkerShape(courseCtx, goal, markerRadius, "goal");
 courseCtx.restore();
 }
 function showHint(message, type = "", duration = 0) {
@@ -337,7 +363,7 @@ function miniPreview(course) {
 const points = course.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
 const start = course.points[0];
 const goal = course.points[course.points.length - 1];
-const width = Math.max(8, course.width * 58);
+const width = Math.max(8, course.width * 58 * courseWidthScale());
 return `
 <svg viewBox="0 0 100 100" aria-hidden="true">
 <polyline points="${points}" fill="none" stroke="#27303d" stroke-width="${width + 4}" stroke-linecap="round" stroke-linejoin="round"/>
@@ -347,14 +373,25 @@ return `
 </svg>`;
 }
 function populateCourseGrid() {
+const wide = courseWidthScale() > 1;
 courseGrid.innerHTML = COURSES.map(course => `
 <button class="courseCard" type="button" data-course="${course.id}">
 ${miniPreview(course)}
 <span>${course.id}</span>
-<small>${course.level}</small>
+<small>${course.level}${wide ? " · 넓게" : ""}</small>
 </button>`).join("");
 courseGrid.querySelectorAll("[data-course]").forEach(button => {
 button.addEventListener("click", () => selectCourse(button.dataset.course));
+});
+}
+// 이미 있는 코스 카드의 미리보기와 "넓게" 표시만 바꾼다(practice-mode.js가 뺀 카드는 그대로 둔다).
+function refreshCourseCards() {
+const wide = courseWidthScale() > 1;
+courseGrid.querySelectorAll("[data-course]").forEach(button => {
+const course = COURSES.find(item => item.id === button.dataset.course);
+if (!course) return;
+button.querySelector("svg").outerHTML = miniPreview(course);
+button.querySelector("small").textContent = `${course.level}${wide ? " · 넓게" : ""}`;
 });
 }
 function openPicker() {
@@ -370,6 +407,8 @@ runActive = false;
 resetResumeControl();
 showHint("도착!", "success", 900);
 gameResultText.textContent = `${activeCourse.id} 코스를 완주했어요.`;
+// 이 기기 안의 연습 도장(records.js). 시간·충돌은 남기지 않는다.
+dispatchEvent(new CustomEvent("sounddraw:practice-complete", { detail: { course: activeCourse.id } }));
 setTimeout(() => gameResult.classList.remove("hidden"), 320);
 }
 function deactivate() {
@@ -534,6 +573,17 @@ $("exitGame").addEventListener("click", () => {
 window.SoundDraw.stopMicrophone(false);
 deactivate();
 startLayer.classList.remove("hidden");
+});
+// "연습 통로 넓게"를 바꾸면 카드 표시를 고치고, 진행 중인 코스는 새 폭으로 다시 시작한다.
+let lastWideCourses = courseWidthScale() > 1;
+addEventListener("sounddraw:settings-change", event => {
+const wide = event.detail.wideCourses;
+if (wide === lastWideCourses) return;
+lastWideCourses = wide;
+refreshCourseCards();
+if (!activeCourse) return;
+drawCourse();
+resetAttempt(true, wide ? "통로를 넓혔어요. 초록점에서 시작하세요" : "통로를 원래대로 했어요. 초록점에서 시작하세요");
 });
 // 진행 중에 무대 크기가 바뀌면 코스 좌표가 달라지므로 초록점에서 다시 시작한다.
 addEventListener("sounddraw:resize", () => {

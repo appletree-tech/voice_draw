@@ -58,6 +58,21 @@ test.describe("오프라인 캐시", () => {
     });
   });
 
+  test("첫 방문 직후 오프라인에서도 랭킹 버튼이 반응하고 인터넷 연결 안내를 보인다", async ({ browser }, testInfo) => {
+    await withOfflineApp({ browser, testInfo }, async context => {
+      const { page } = context;
+      await page.goto(context.server.url);
+      await waitForServiceWorkerControl(page);
+      await goOfflineAndReload(context);
+      await tapOrClick(page, "#openMazeHub", testInfo);
+      await tapOrClick(page, "#openGameMenu", testInfo);
+      await tapOrClick(page, "#openRankingFromGameMenu", testInfo);
+      await expect(page.locator("#rankingLayer")).toBeVisible();
+      await expect(page.locator("#rankingStatus")).toHaveText("인터넷에 연결되면 랭킹을 볼 수 있어요.");
+      expect(context.syntaxErrors).toEqual([]);
+    });
+  });
+
   test("두 번째 방문 뒤 오프라인이면 메인 화면·연습·랭킹 대화상자가 동작한다", async ({ browser }, testInfo) => {
     await withOfflineApp({ browser, testInfo }, async context => {
       const { page } = context;

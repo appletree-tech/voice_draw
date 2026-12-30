@@ -1,16 +1,18 @@
-const CACHE = "sound-draw-v39-stroke-snapshot-yin";
+const CACHE = "sound-draw-v44-settings-tidy";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=38",
+  "./style.css?v=43",
   "./ranking.css?v=36",
   "./design.css?v=36",
   "./pitch.js?v=39",
-  "./app.js?v=39",
-  "./maze-game.js?v=37",
-  "./practice-mode.js?v=38",
-  "./random-maze.js?v=37",
-  "./ranking.js?v=29",
+  "./settings.js?v=44",
+  "./app.js?v=41",
+  "./maze-game.js?v=44",
+  "./practice-mode.js?v=43",
+  "./random-maze.js?v=43",
+  "./records.js?v=43",
+  "./ranking.js?v=40",
   "./manifest.json?v=29",
   "./icon.svg"
 ];

@@ -60,6 +60,13 @@
     }
   };
 
+  // 미로 코드: 난이도 글자(E·N·H) + Crockford base32 5글자(25비트 씨앗). I·L·O·U는 쓰지 않는다.
+  const CODE_LETTERS = { easy: "E", normal: "N", hard: "H" };
+  const CODE_DIFFICULTIES = { E: "easy", N: "normal", H: "hard" };
+  const BASE32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  const SEED_MASK = 0x1FFFFFF;
+  const CODE_PATTERN = /^[ENH][0-9A-HJKMNP-TV-Z]{5}$/;
+
   let active = false;
   let runActive = false;
   let complete = false;
@@ -67,6 +74,8 @@
   let lastPaintedPoint = null;
   let currentDifficulty = "easy";
   let mazeModel = null;
+  let mazeCode = "";
+  let mazeSource = "random";
   let geometry = null;
   let maskData = null;
   let hintTimer = null;
@@ -84,9 +93,61 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
-  function shuffle(items) {
+  // 같은 씨앗이면 같은 미로가 나오도록 Math.random 대신 씨앗 난수(mulberry32)를 쓴다.
+  function seededRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function randomSeed() {
+    const values = new Uint32Array(1);
+    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(values);
+    else values[0] = Math.floor(Math.random() * 4294967296);
+    return values[0] & SEED_MASK;
+  }
+
+  function encodeMazeCode(difficultyKey, seed) {
+    let code = "";
+    for (let shift = 20; shift >= 0; shift -= 5) code += BASE32[(seed >>> shift) & 31];
+    return CODE_LETTERS[difficultyKey] + code;
+  }
+
+  // 대소문자·공백·하이픈은 무시하고 헷갈리기 쉬운 O→0, I·L→1로 읽는다. 맞지 않으면 null.
+  function parseMazeCode(value) {
+    const text = String(value || "").toUpperCase().replace(/[\s-]/g, "");
+    const code = text.slice(0, 1) + text.slice(1).replace(/O/g, "0").replace(/[IL]/g, "1");
+    if (!CODE_PATTERN.test(code)) return null;
+    let seed = 0;
+    for (const char of code.slice(1)) seed = seed * 32 + BASE32.indexOf(char);
+    return { code, difficulty: CODE_DIFFICULTIES[code[0]], seed };
+  }
+
+  // 오늘의 미로: 한국 날짜(Asia/Seoul)와 난이도의 FNV-1a 해시가 씨앗이다.
+  function seoulDate(now = new Date()) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(now).map(part => [part.type, part.value]));
+    return { key: `${parts.year}-${parts.month}-${parts.day}`, month: Number(parts.month), day: Number(parts.day) };
+  }
+
+  function dailySeed(difficultyKey, now = new Date()) {
+    let hash = 0x811C9DC5;
+    for (const char of `${seoulDate(now).key}|${difficultyKey}`) {
+      hash ^= char.charCodeAt(0);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash & SEED_MASK;
+  }
+
+  function shuffle(items, random) {
     for (let i = items.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(random() * (i + 1));
       [items[i], items[j]] = [items[j], items[i]];
     }
     return items;
@@ -96,15 +157,15 @@
     return row * cols + col;
   }
 
-  function createMaze(rows, cols) {
+  function createMaze(rows, cols, random) {
     const cells = Array.from({ length: rows * cols }, () => ({ openings: 0, visited: false }));
-    const start = { row: Math.floor(Math.random() * rows), col: 0 };
+    const start = { row: Math.floor(random() * rows), col: 0 };
     const stack = [start];
     cells[cellIndex(start.row, start.col, cols)].visited = true;
 
     while (stack.length) {
       const current = stack[stack.length - 1];
-      const candidates = shuffle(DIRS.map(direction => ({ ...direction }))).filter(direction => {
+      const candidates = shuffle(DIRS.map(direction => ({ ...direction })), random).filter(direction => {
         const row = current.row + direction.dr;
         const col = current.col + direction.dc;
         return row >= 0 && row < rows && col >= 0 && col < cols &&
@@ -200,11 +261,12 @@
     return { goal, pathLength, turns, deadEnds, complexity };
   }
 
-  function generateMaze(difficultyKey) {
+  function generateMaze(difficultyKey, seed) {
     const profile = DIFFICULTIES[difficultyKey] || DIFFICULTIES.easy;
+    const random = seededRandom(seed);
     const candidates = [];
     for (let attempt = 0; attempt < profile.attempts; attempt++) {
-      const model = createMaze(profile.rows, profile.cols);
+      const model = createMaze(profile.rows, profile.cols, random);
       const metrics = analyzeMaze(model);
       candidates.push({ ...model, metrics });
     }
@@ -330,6 +392,8 @@
     courseCtx.arc(geometry.goal.x, geometry.goal.y, geometry.markerRadius, 0, Math.PI * 2);
     courseCtx.fill();
     courseCtx.stroke();
+    window.SoundDrawMarkers?.draw(courseCtx, geometry.start, geometry.markerRadius, "start");
+    window.SoundDrawMarkers?.draw(courseCtx, geometry.goal, geometry.markerRadius, "goal");
     courseCtx.restore();
 
     maskCanvas.width = Math.ceil(geometry.width);
@@ -438,18 +502,23 @@
     showHint("미로 탈출!", "success", 900);
     const profile = DIFFICULTIES[currentDifficulty];
     const { pathLength, turns, deadEnds } = mazeModel.metrics;
-    mazeResultText.textContent = `${profile.label} 미로를 완주했어요. 정답 길이 ${pathLength}칸 · 방향 전환 ${turns}회`;
+    mazeResultText.textContent = `${mazeSource === "daily" ? "오늘의 " : ""}${profile.label} 미로를 완주했어요. 정답 길이 ${pathLength}칸 · 방향 전환 ${turns}회`;
+    $("mazeCodeText").textContent = mazeCode;
+    $("mazeCodeStatus").textContent = "";
     // 골에 닿은 순간의 시각과 미로 지표. 결과창은 잠시 뒤에 열린다.
     dispatchEvent(new CustomEvent("sounddraw:maze-goal", {
-      detail: { finishedAt, difficulty: profile.key, difficultyLabel: profile.label, pathLength, turns, deadEnds }
+      detail: { finishedAt, difficulty: profile.key, difficultyLabel: profile.label, pathLength, turns, deadEnds, mazeCode }
     }));
     setTimeout(() => mazeResult.classList.remove("hidden"), 320);
   }
 
-  function createNewMaze(difficultyKey = currentDifficulty) {
+  // seed가 없으면 새 무작위 미로. source: random · daily · code
+  function createNewMaze(difficultyKey = currentDifficulty, seed = randomSeed(), source = "random") {
     currentDifficulty = DIFFICULTIES[difficultyKey] ? difficultyKey : "easy";
     emitAttemptReset("new");
-    mazeModel = generateMaze(currentDifficulty);
+    mazeModel = generateMaze(currentDifficulty, seed);
+    mazeCode = encodeMazeCode(currentDifficulty, seed);
+    mazeSource = source;
     resetProgress();
     window.SoundDraw.clearCanvas(false);
     drawMaze();
@@ -457,7 +526,7 @@
     showHint("초록점에서 시작하세요");
   }
 
-  async function startMaze(difficultyKey) {
+  async function startMaze(difficultyKey, seed, source) {
     practiceGame?.deactivate?.();
     active = true;
     document.body.classList.add("gameMode", "mazeMode");
@@ -466,12 +535,15 @@
     $("courseMenu")?.classList.add("hidden");
     mazeMenu.classList.remove("hidden");
     startLayer.classList.add("hidden");
-    createNewMaze(difficultyKey);
+    createNewMaze(difficultyKey, seed, source);
     const started = await window.SoundDraw.startMicrophone();
     if (!started) deactivate();
   }
 
   function openDifficulty() {
+    const today = seoulDate();
+    $("dailyMazeDate").textContent = `${today.month}월 ${today.day}일`;
+    $("mazeCodeError").textContent = "";
     difficultyLayer.classList.remove("hidden");
   }
 
@@ -555,6 +627,10 @@
   window.SoundDrawGame = {
     get active() {
       return mazeGame.active || Boolean(practiceGame?.active);
+    },
+    // 지금 미로의 코드(미로가 없으면 빈 문자열)
+    get mazeCode() {
+      return active ? mazeCode : "";
     },
     deactivate() {
       mazeGame.deactivate();
@@ -664,6 +740,33 @@
   difficultyLayer.querySelectorAll("[data-maze-difficulty]").forEach(button => {
     button.addEventListener("click", () => startMaze(button.dataset.mazeDifficulty));
   });
+  difficultyLayer.querySelectorAll("[data-daily-difficulty]").forEach(button => {
+    const difficulty = button.dataset.dailyDifficulty;
+    button.addEventListener("click", () => startMaze(difficulty, dailySeed(difficulty), "daily"));
+  });
+  $("mazeCodeForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const parsed = parseMazeCode($("mazeCodeInput").value);
+    if (!parsed) {
+      $("mazeCodeError").textContent = "미로 코드는 E·N·H 중 한 글자와 숫자·영문 5글자예요(예: E7K2QF).";
+      return;
+    }
+    $("mazeCodeInput").value = parsed.code;
+    startMaze(parsed.difficulty, parsed.seed, "code");
+  });
+  $("copyMazeCode").addEventListener("click", async () => {
+    const status = $("mazeCodeStatus");
+    try {
+      await navigator.clipboard.writeText(mazeCode);
+      status.textContent = "복사했어요.";
+    } catch (_) {
+      const range = document.createRange();
+      range.selectNodeContents($("mazeCodeText"));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      status.textContent = "코드를 길게 눌러 복사해 주세요.";
+    }
+  });
   mazeMenu.addEventListener("click", openDifficulty);
   $("retryMaze").addEventListener("click", () => {
     mazeResult.classList.add("hidden");
@@ -685,6 +788,17 @@
   });
 
   // 진행 중에 무대 크기가 바뀌면 미로 좌표가 달라지므로 기록과 함께 초록점에서 다시 시작한다.
+  // 미로 코드·오늘의 미로 계산(화면 상태는 바꾸지 않음)
+  window.SoundDrawMaze = {
+    codeFor: encodeMazeCode,
+    parseCode: parseMazeCode,
+    dailyCode: (difficultyKey, now) => encodeMazeCode(difficultyKey, dailySeed(difficultyKey, now)),
+    generate: (difficultyKey, seed) => {
+      const model = generateMaze(difficultyKey, seed);
+      return { rows: model.rows, cols: model.cols, start: { ...model.start }, openings: model.cells.map(cell => cell.openings), metrics: { ...model.metrics } };
+    }
+  };
+
   addEventListener("sounddraw:resize", () => {
     if (!active || !mazeModel) return;
     const before = geometry && { width: geometry.width, height: geometry.height };
