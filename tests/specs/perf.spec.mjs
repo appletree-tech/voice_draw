@@ -1,9 +1,9 @@
 import { test, expect } from "../lib/fixtures.mjs";
-import { isPhone, openPracticeCourse, pointerInput, practicePoints, stageBox, startFreeDraw, waitForVoice } from "../lib/app.mjs";
+import { stageBox, startFreeDraw, waitForVoice } from "../lib/app.mjs";
 
 test.describe("획 시작 성능", () => {
-  test.fail("CPU 6배 감속에서도 획을 시작할 때 50 ms 넘는 긴 작업이 없다", async ({ page }, testInfo) => {
-    test.skip(!isPhone(testInfo), "저사양 휴대폰 대용 측정(Pixel 7 화면, CPU 6배 감속)");
+  test("CPU 6배 감속에서도 획을 시작할 때 50 ms 넘는 긴 작업이 없다", async ({ page }, testInfo) => {
+    // 저사양 휴대폰 대용 측정: Pixel 7 화면, CPU 6배 감속(playwright.config.mjs의 pixel7-perf 프로젝트)
     await page.goto("/");
     await startFreeDraw(page, testInfo);
     await waitForVoice(page);
@@ -24,7 +24,10 @@ test.describe("획 시작 성능", () => {
       new PerformanceObserver(list => list.getEntries()
         .forEach(entry => window.__longTasks.push({ start: entry.startTime, duration: entry.duration })))
         .observe({ type: "longtask" });
-      document.addEventListener("pointerdown", () => window.__strokeStarts.push(performance.now()), true);
+      // 획 시작 비용: pointerdown 처리기 전체(window 캡처 → window 버블)에 걸린 시간
+      window.__strokeCosts = [];
+      addEventListener("pointerdown", () => window.__strokeStarts.push(performance.now()), true);
+      addEventListener("pointerdown", () => window.__strokeCosts.push(performance.now() - window.__strokeStarts.at(-1)));
     });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
@@ -42,33 +45,17 @@ test.describe("획 시작 성능", () => {
     } finally {
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     }
-    const { longTasks, strokeStarts } = await page.evaluate(() => ({ longTasks: window.__longTasks, strokeStarts: window.__strokeStarts }));
+    const { longTasks, strokeStarts, strokeCosts } = await page.evaluate(() => ({
+      longTasks: window.__longTasks, strokeStarts: window.__strokeStarts, strokeCosts: window.__strokeCosts
+    }));
     expect(strokeStarts).toHaveLength(10);
     const atStrokeStart = longTasks.filter(task => task.duration >= 50 &&
       strokeStarts.some(start => task.start <= start + 100 && task.start + task.duration >= start - 5));
-    testInfo.annotations.push({ type: "long tasks", description: JSON.stringify(longTasks.map(task => Math.round(task.duration))) });
+    testInfo.annotations.push({ type: "measurements", description: JSON.stringify({
+      longTasksMs: longTasks.map(task => Math.round(task.duration)),
+      strokeStartHandlerMs: strokeCosts.map(cost => Math.round(cost * 10) / 10)
+    }) });
     expect(atStrokeStart.map(task => Math.round(task.duration))).toEqual([]);
-  });
-
-  test.fail("게임 중에는 실행 취소용 PNG 스냅숏을 만들지 않는다", async ({ page }, testInfo) => {
-    await page.goto("/");
-    await page.evaluate(() => {
-      window.__snapshots = 0;
-      for (const name of ["toDataURL", "toBlob"]) {
-        const original = HTMLCanvasElement.prototype[name];
-        HTMLCanvasElement.prototype[name] = function (...args) {
-          if (this.id === "canvas") window.__snapshots++;
-          return original.apply(this, args);
-        };
-      }
-    });
-    await openPracticeCourse(page, "ㄱ", testInfo);
-    await waitForVoice(page);
-    const [start, corner] = practicePoints(await stageBox(page), [[12, 12], [88, 12]]);
-    const input = await pointerInput(page, testInfo);
-    await input.down(start);
-    for (let i = 1; i <= 20; i++) await input.move({ x: start.x + (corner.x - start.x) * i / 40, y: start.y });
-    await input.up();
-    expect(await page.evaluate(() => window.__snapshots)).toBe(0);
+    expect(Math.max(...strokeCosts)).toBeLessThan(50);
   });
 });

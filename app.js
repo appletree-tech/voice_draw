@@ -184,15 +184,24 @@
     }));
   }
 
+  // 실행 취소용 스냅숏. toBlob은 지금 그림을 바로 복사하고 PNG 인코딩은 주 스레드 밖에서 하므로
+  // toDataURL처럼 획을 시작할 때마다 화면이 멈추지 않는다. 게임 중에는 실행 취소가 없으므로 찍지 않는다.
   function snapshot() {
-    undoStack.push({ url: canvas.toDataURL("image/png"), dpr });
+    if (window.SoundDrawGame?.active) return;
+    const blob = new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    undoStack.push({ blob, dpr });
     if (undoStack.length > 18) undoStack.shift();
   }
 
   // 스냅숏을 찍은 때의 CSS 크기로 되돌린다(화면 크기가 바뀌었어도 늘리지 않음).
-  function restore(entry) {
-    const image = new Image();
-    image.onload = () => {
+  async function drawSnapshot(entry) {
+    const blob = await entry.blob;
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
       const rect = stage.getBoundingClientRect();
       const width = image.width / entry.dpr;
       const height = image.height / entry.dpr;
@@ -207,8 +216,15 @@
         preserved = { canvas: copy.canvas, width, height };
       }
       resetStroke();
-    };
-    image.src = entry.url;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // 실행 취소를 연달아 눌러도 누른 순서대로 되돌린다.
+  let restoring = Promise.resolve();
+  function restore(entry) {
+    restoring = restoring.then(() => drawSnapshot(entry)).catch(error => console.error("Undo failed", error));
   }
 
   function clearCanvas(push = true) {

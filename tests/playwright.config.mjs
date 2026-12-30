@@ -44,10 +44,19 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
+      testIgnore: /perf\.spec\.mjs$/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } }
     },
     {
       name: "pixel7",
+      testIgnore: /perf\.spec\.mjs$/,
+      use: { ...devices["Pixel 7"] }
+    },
+    {
+      // 긴 작업 측정은 다른 테스트와 CPU를 나눠 쓰지 않도록 두 프로젝트가 끝난 뒤 따로 돈다.
+      name: "pixel7-perf",
+      testMatch: /perf\.spec\.mjs$/,
+      dependencies: ["desktop", "pixel7"],
       use: { ...devices["Pixel 7"] }
     }
   ]

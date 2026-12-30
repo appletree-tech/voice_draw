@@ -56,6 +56,23 @@ test("기준 구현과 pitch·clarity·rms가 비트 단위로 같다", () => {
   assert.deepEqual(mismatches, []);
 });
 
+test("무작위 합성 신호 400개에서도 기준 구현과 결과가 같다", () => {
+  let state = 12345;
+  const random = () => ((state = (state * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const mismatches = [];
+  for (let n = 0; n < 400; n++) {
+    const sampleRate = random() < .5 ? 44100 : 48000;
+    const freq = 50 + random() * 1100;
+    const samples = buffer(freq, sampleRate, {
+      amp: random() * .3, h2: random() < .3 ? random() * 3 : 0, noise: random() < .5 ? random() * .2 : 0, seed: n + 1
+    });
+    const actual = PitchDetector.detect(samples, sampleRate);
+    const expected = reference.detect(samples, sampleRate);
+    if (!Object.is(actual.pitch, expected.pitch) || !Object.is(actual.clarity, expected.clarity)) mismatches.push(n);
+  }
+  assert.deepEqual(mismatches, []);
+});
+
 test("80–950 Hz에서 옥타브 오류 없이 찾는다(순음·2배음 미끼 1%, 잡음 섞임 6% 이내)", () => {
   for (const item of CASES) {
     const { pitch, clarity } = PitchDetector.detect(item.samples, item.sampleRate);
