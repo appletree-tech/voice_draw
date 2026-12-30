@@ -407,6 +407,8 @@ runActive = false;
 resetResumeControl();
 showHint("도착!", "success", 900);
 gameResultText.textContent = `${activeCourse.id} 코스를 완주했어요.`;
+// 이 기기 안의 연습 도장(records.js). 시간·충돌은 남기지 않는다.
+dispatchEvent(new CustomEvent("sounddraw:practice-complete", { detail: { course: activeCourse.id } }));
 setTimeout(() => gameResult.classList.remove("hidden"), 320);
 }
 function deactivate() {

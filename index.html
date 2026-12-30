@@ -8,7 +8,7 @@
   <title>Sound Draw</title>
   <link rel="manifest" href="manifest.json?v=29">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=42">
   <link rel="stylesheet" href="ranking.css?v=36">
 </head>
 <body>
@@ -134,6 +134,7 @@
     <div class="resultIcon">✓</div>
     <h2 id="mazeResultTitle">미로 탈출!</h2>
     <p id="mazeResultText">랜덤 미로를 완주했어요.</p>
+    <p id="personalBest" class="personalBest hidden" aria-live="polite"></p>
     <div class="scoreSaveBox">
       <label for="rankingNickname">닉네임</label>
       <input id="rankingNickname" type="text" maxlength="12" autocomplete="nickname" placeholder="12자 이내">
@@ -141,6 +142,7 @@
       <p id="rankingSaveStatus" class="saveStatus" aria-live="polite"></p>
     </div>
     <button id="openRankingFromResult" type="button">랭킹 보기</button>
+    <button id="openRecordsFromResult" type="button">내 기록 보기</button>
     <button id="retryMaze" class="primaryButton" type="button">같은 미로 다시</button>
     <button id="newMaze" class="mazePrimaryButton" type="button">새 미로 만들기</button>
     <button id="changeMazeDifficulty" type="button">난이도 바꾸기</button>
@@ -164,6 +166,28 @@
     </div>
     <p id="rankingStatus" class="rankingStatus" aria-live="polite">랭킹을 불러오는 중…</p>
     <ol id="rankingList" class="rankingList"></ol>
+  </section>
+</div>
+
+<div id="recordsLayer" class="modalLayer hidden" aria-modal="true" role="dialog" aria-labelledby="recordsTitle">
+  <section class="recordsCard">
+    <div class="modalHeader">
+      <div>
+        <h2 id="recordsTitle">내 기록</h2>
+        <p>기록은 이 기기에만 저장돼요.</p>
+      </div>
+      <button id="closeRecords" class="iconButton" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="recordsTabs" role="group" aria-label="기록 종류">
+      <button type="button" data-records-tab="easy">쉬움</button>
+      <button type="button" data-records-tab="normal">보통</button>
+      <button type="button" data-records-tab="hard">어려움</button>
+      <button type="button" data-records-tab="practice">연습</button>
+    </div>
+    <div id="recordsContent" class="recordsContent"></div>
+    <p id="recordsStorageNote" class="settingsNote hidden">이 브라우저에서는 기록을 저장할 수 없어요.</p>
+    <p id="recordsStatus" class="settingsNote" aria-live="polite"></p>
+    <button id="clearRecords" class="quietButton" type="button">이 기기의 기록 모두 지우기</button>
   </section>
 </div>
 
@@ -224,9 +248,10 @@
 <script src="pitch.js?v=39"></script>
 <script src="settings.js?v=41"></script>
 <script src="app.js?v=41"></script>
-<script src="maze-game.js?v=41"></script>
+<script src="maze-game.js?v=42"></script>
 <script src="practice-mode.js?v=38"></script>
 <script src="random-maze.js?v=41"></script>
+<script src="records.js?v=42"></script>
 <script type="module" src="ranking.js?v=40"></script>
 </body>
 </html>
