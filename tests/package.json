@@ -1,0 +1,15 @@
+{
+  "name": "sound-draw-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sound Draw 헤드리스 브라우저 테스트 (앱 실행에는 필요 없음)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"unit/*.test.mjs\" && playwright test",
+    "test:unit": "node --test \"unit/*.test.mjs\"",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
