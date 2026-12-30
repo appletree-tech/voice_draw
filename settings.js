@@ -165,6 +165,7 @@
     if (!calibration) return;
     const soundDraw = window.SoundDraw;
     cancelAnimationFrame(calibration.frame);
+    calibration.stopRecording?.();
     soundDraw?.setVoiceOverride(null);
     if (calibration.restoreMic && soundDraw?.getState().micRunning) soundDraw.stopMicrophone(false);
     if (calibration.restoreStart) startLayer.classList.remove("hidden");
@@ -193,6 +194,7 @@
     const duration = STEPS[step].seconds * 1000;
     const startedAt = performance.now();
     await new Promise(resolve => {
+      calibration.stopRecording = resolve;
       const frame = now => {
         if (!calibration) return resolve();
         const state = soundDraw.getState();

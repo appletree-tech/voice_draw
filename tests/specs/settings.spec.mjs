@@ -238,4 +238,22 @@ test.describe("소리·조작 설정", () => {
     await expect(page.locator("#settingsStorageNote")).toBeVisible();
     expect(await page.evaluate(() => window.SoundDrawSettings.get().colorMode)).toBe("simple");
   });
+
+  test("맞추는 도중 그만하면 아무것도 저장하지 않고 시작 화면과 마이크를 원래대로 둔다", async ({ page }, testInfo) => {
+    await page.goto("/");
+    await tapOrClick(page, "#openSettingsFromStart", testInfo);
+    await tapOrClick(page, "#startCalibration", testInfo);
+    await tapOrClick(page, "#calibrationAction", testInfo);
+    await expect(page.locator("#calibrationPanel")).toHaveAttribute("data-phase", "recording");
+    await expect.poll(async () => (await appState(page)).micRunning).toBe(true);
+    await tapOrClick(page, "#calibrationCancel", testInfo);
+    await expect(page.locator("#calibrationPanel")).toBeHidden();
+    await expect.poll(async () => (await appState(page)).micRunning).toBe(false);
+    expect(await storedSettings(page)).toBeNull();
+    await page.waitForTimeout(2500);
+    await expect(page.locator("#calibrationPanel")).toBeHidden();
+    await tapOrClick(page, "#closeSettings", testInfo);
+    await expect(page.locator("#startLayer")).toBeVisible();
+  });
 });
+

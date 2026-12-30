@@ -574,7 +574,8 @@ window.SoundDraw.stopMicrophone(false);
 deactivate();
 startLayer.classList.remove("hidden");
 });
-// 진행 중에 무대 크기가 바뀌면 코스 좌표가 달라지므로 초록점에서 다시 시작한다.
+// "연습 통로 넓게"를 바꾸면 카드 표시를 고치고, 진행 중인 코스는 새 폭으로 다시 시작한다.
+let lastWideCourses = courseWidthScale() > 1;
 addEventListener("sounddraw:settings-change", event => {
 const wide = event.detail.wideCourses;
 if (wide === lastWideCourses) return;
@@ -584,7 +585,7 @@ if (!activeCourse) return;
 drawCourse();
 resetAttempt(true, wide ? "통로를 넓혔어요. 초록점에서 시작하세요" : "통로를 원래대로 했어요. 초록점에서 시작하세요");
 });
-let lastWideCourses = courseWidthScale() > 1;
+// 진행 중에 무대 크기가 바뀌면 코스 좌표가 달라지므로 초록점에서 다시 시작한다.
 addEventListener("sounddraw:resize", () => {
 if (!activeCourse) {
 resizeCourseCanvas();
