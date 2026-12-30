@@ -49,7 +49,7 @@ async function expectMainFlowWorks(page, testInfo, htmlAsAsset, syntaxErrors) {
 }
 
 test.describe("오프라인 캐시", () => {
-  test.fail("첫 방문 직후 오프라인으로 새로고침해도 메인 화면과 연습이 동작한다", async ({ browser }, testInfo) => {
+  test("첫 방문 직후 오프라인으로 새로고침해도 메인 화면과 연습이 동작한다", async ({ browser }, testInfo) => {
     await withOfflineApp({ browser, testInfo }, async context => {
       await context.page.goto(context.server.url);
       await waitForServiceWorkerControl(context.page);
@@ -77,7 +77,7 @@ test.describe("오프라인 캐시", () => {
     });
   });
 
-  test.fail("index.html의 ?v= 하나가 sw.js와 어긋나도 오프라인에서 HTML을 스크립트로 받지 않는다", async ({ browser }, testInfo) => {
+  test("index.html의 ?v= 하나가 sw.js와 어긋나도 오프라인에서 HTML을 스크립트로 받지 않는다", async ({ browser }, testInfo) => {
     const copy = copyApp((name, text) => name === "index.html"
       ? text.replace(/practice-mode\.js\?v=\d+/, "practice-mode.js?v=1")
       : text);
@@ -93,7 +93,7 @@ test.describe("오프라인 캐시", () => {
     }
   });
 
-  test.fail("실패한 응답(404)은 오프라인 사본으로 캐시하지 않는다", async ({ browser }, testInfo) => {
+  test("실패한 응답(404)은 오프라인 사본으로 캐시하지 않는다", async ({ browser }, testInfo) => {
     await withOfflineApp({ browser, testInfo }, async ({ page, server }) => {
       await page.goto(server.url);
       await waitForServiceWorkerControl(page);
@@ -108,7 +108,7 @@ test.describe("오프라인 캐시", () => {
     });
   });
 
-  test.fail("Firestore 같은 다른 출처 요청은 서비스 워커를 거치지 않는다", async ({ browser }, testInfo) => {
+  test("Firestore 같은 다른 출처 요청은 서비스 워커를 거치지 않는다", async ({ browser }, testInfo) => {
     const firestorePattern = /^https:\/\/firestore\.googleapis\.com\//;
     await withOfflineApp({ browser, testInfo, allowAborted: [firestorePattern] }, async ({ page, server, guarded }) => {
       await page.goto(server.url);

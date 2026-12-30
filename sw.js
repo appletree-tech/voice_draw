@@ -1,4 +1,4 @@
-const CACHE = "sound-draw-v33-game-mode-labels";
+const CACHE = "sound-draw-v34-offline-fallback";
 const ASSETS = [
   "./",
   "./index.html",
@@ -31,26 +31,41 @@ self.addEventListener("activate", event => {
   );
 });
 
-self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+// 오프라인일 때 같은 주소, 같은 파일의 다른 ?v=, (화면 요청만) 시작 화면 순서로 찾는다.
+// 스크립트·스타일 자리에 HTML을 돌려주면 앱 전체가 깨지므로 나머지는 네트워크 오류로 둔다.
+async function offlineFallback(request) {
+  return (await caches.match(request)) ||
+    (await caches.match(request, { ignoreSearch: true })) ||
+    (request.mode === "navigate" ? caches.match("./") : Response.error());
+}
 
-  const isFreshAsset = event.request.mode === "navigate" ||
-    ["script", "style", "manifest"].includes(event.request.destination);
+self.addEventListener("fetch", event => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  // 다른 출처는 Firebase SDK 같은 스크립트만 캐시한다. Firestore·인증 통신은 서비스 워커를 거치지 않는다.
+  const sameOrigin = new URL(request.url).origin === self.location.origin;
+  if (!sameOrigin && request.destination !== "script") return;
+
+  const isFreshAsset = request.mode === "navigate" ||
+    ["script", "style", "manifest"].includes(request.destination);
 
   if (isFreshAsset) {
     event.respondWith(
-      fetch(event.request)
+      fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)));
+          }
           return response;
         })
-        .catch(() => caches.match(event.request).then(cached => cached || caches.match("./")))
+        .catch(() => offlineFallback(request))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request))
+    caches.match(request).then(cached => cached || fetch(request))
   );
 });

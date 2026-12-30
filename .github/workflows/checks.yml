@@ -13,6 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  static:
+    name: Asset version check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node tests/check-asset-versions.mjs
+
   e2e:
     name: Headless browser tests
     runs-on: ubuntu-latest
