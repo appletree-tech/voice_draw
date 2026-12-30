@@ -110,7 +110,10 @@
 
     let rankingReturnTarget = "main";
 
+    // 메뉴로 메인에 돌아오면 진행 중인 게임과 마이크 분석을 멈춘다(처음으로 버튼과 같은 동작).
     function showMain() {
+      window.SoundDraw?.stopMicrophone(false);
+      window.SoundDrawGame?.deactivate?.();
       mazeHub.classList.add("hidden");
       coursePicker.classList.add("hidden");
       difficultyLayer.classList.add("hidden");
@@ -132,11 +135,7 @@
       homeButton.classList.remove("hidden");
     });
 
-    homeButton.addEventListener("click", () => {
-      window.SoundDraw?.stopMicrophone(false);
-      window.SoundDrawGame?.deactivate?.();
-      showMain();
-    });
+    homeButton.addEventListener("click", showMain);
 
     mazeButton.addEventListener("click", showMazeHub);
     document.getElementById("closeMazeHub").addEventListener("click", showMain);
@@ -195,8 +194,7 @@
     const soundDraw = window.SoundDraw;
     const mazeResult = document.getElementById("mazeResult");
     const mazeResultText = document.getElementById("mazeResultText");
-    const mazeMenu = document.getElementById("mazeMenu");
-    if (!game || !soundDraw || !mazeResult || !mazeResultText || !mazeMenu) {
+    if (!game || !soundDraw || !mazeResult || !mazeResultText) {
       requestAnimationFrame(installMazeScoreTracking);
       return;
     }
@@ -234,14 +232,8 @@
       };
     }
 
-    const originalCanDraw = game.canDraw?.bind(game);
-    if (originalCanDraw) {
-      game.canDraw = (point, brushSize) => {
-        const accepted = originalCanDraw(point, brushSize);
-        if (isMazeMode() && accepted === false && attemptActive) resetScore();
-        return accepted;
-      };
-    }
+    // 벽에 닿기·다시 하기·새 미로·나가기(random-maze.js)
+    addEventListener("sounddraw:maze-attempt-reset", resetScore);
 
     ["retryMaze", "newMaze", "changeMazeDifficulty", "exitMaze", "startMaze"].forEach(id => {
       document.getElementById(id)?.addEventListener("click", resetScore);
@@ -250,36 +242,29 @@
       button.addEventListener("click", resetScore);
     });
 
-    const difficultyKey = label => ({ 쉬움: "easy", 보통: "normal", 어려움: "hard" }[label] || "easy");
-
-    const observer = new MutationObserver(() => {
-      if (mazeResult.classList.contains("hidden") || resultDispatched) return;
-
-      const originalText = mazeResultText.textContent
-        .replace(/\s*·\s*소리 끊김\s*\d+회\s*$/, "")
-        .replace(/\s*·\s*완료 시간\s*[\d.]+초\s*$/, "");
-      const metrics = originalText.match(/정답 길이\s*(\d+)칸\s*·\s*방향 전환\s*(\d+)회/);
-      const difficultyLabel = mazeMenu.textContent.replace(/^미로\s*·\s*/, "").trim() || "쉬움";
-      const elapsedMs = Math.max(100, Math.round(performance.now() - attemptStartedAt));
-      const elapsedSeconds = (elapsedMs / 1000).toFixed(1);
-
-      mazeResultText.textContent = `${originalText} · 소리 끊김 ${soundBreakCount}회 · 완료 시간 ${elapsedSeconds}초`;
+    // 골에 닿은 순간(random-maze.js) 그 시각으로 완료 시간을 재고 집계를 멈춘다.
+    // 골 뒤에 손가락이 더 움직여도 기록은 바뀌지 않는다.
+    addEventListener("sounddraw:maze-goal", event => {
+      if (!attemptActive || resultDispatched) return;
+      const goal = event.detail;
+      const elapsedMs = Math.max(100, Math.round(goal.finishedAt - attemptStartedAt));
+      attemptActive = false;
       resultDispatched = true;
+      mazeResultText.textContent += ` · 소리 끊김 ${soundBreakCount}회 · 완료 시간 ${(elapsedMs / 1000).toFixed(1)}초`;
 
       dispatchEvent(new CustomEvent("sounddraw:maze-complete", {
         detail: {
           attemptId: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          difficulty: difficultyKey(difficultyLabel),
-          difficultyLabel,
+          difficulty: goal.difficulty,
+          difficultyLabel: goal.difficultyLabel,
           soundBreaks: soundBreakCount,
           elapsedMs,
-          pathLength: Number(metrics?.[1] || 0),
-          turns: Number(metrics?.[2] || 0),
-          deadEnds: 0
+          pathLength: goal.pathLength,
+          turns: goal.turns,
+          deadEnds: goal.deadEnds
         }
       }));
     });
-    observer.observe(mazeResult, { attributes: true, attributeFilter: ["class"] });
 
     function monitorVoiceBreaks() {
       const state = soundDraw.getState();

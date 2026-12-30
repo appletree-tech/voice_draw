@@ -409,13 +409,20 @@
     resetResumeControl();
   }
 
-  function resetAttempt(clear = true) {
+  // 기록 집계(practice-mode.js)에 시도가 끝났음을 알린다: wall · retry · resize · new · exit
+  function emitAttemptReset(reason) {
+    dispatchEvent(new CustomEvent("sounddraw:maze-attempt-reset", { detail: { reason } }));
+  }
+
+  function resetAttempt(clear = true, reason = "retry", message = "초록점에서 시작하세요") {
+    emitAttemptReset(reason);
     resetProgress();
     if (clear) window.SoundDraw.clearCanvas(false);
-    showHint("초록점에서 시작하세요");
+    showHint(message);
   }
 
   function failAtWall() {
+    emitAttemptReset("wall");
     resetProgress();
     window.SoundDraw.cancelStroke();
     window.SoundDraw.clearCanvas(false);
@@ -424,17 +431,24 @@
   }
 
   function showSuccess() {
+    const finishedAt = performance.now();
     complete = true;
     runActive = false;
     resetResumeControl();
     showHint("미로 탈출!", "success", 900);
     const profile = DIFFICULTIES[currentDifficulty];
-    mazeResultText.textContent = `${profile.label} 미로를 완주했어요. 정답 길이 ${mazeModel.metrics.pathLength}칸 · 방향 전환 ${mazeModel.metrics.turns}회`;
+    const { pathLength, turns, deadEnds } = mazeModel.metrics;
+    mazeResultText.textContent = `${profile.label} 미로를 완주했어요. 정답 길이 ${pathLength}칸 · 방향 전환 ${turns}회`;
+    // 골에 닿은 순간의 시각과 미로 지표. 결과창은 잠시 뒤에 열린다.
+    dispatchEvent(new CustomEvent("sounddraw:maze-goal", {
+      detail: { finishedAt, difficulty: profile.key, difficultyLabel: profile.label, pathLength, turns, deadEnds }
+    }));
     setTimeout(() => mazeResult.classList.remove("hidden"), 320);
   }
 
   function createNewMaze(difficultyKey = currentDifficulty) {
     currentDifficulty = DIFFICULTIES[difficultyKey] ? difficultyKey : "easy";
+    emitAttemptReset("new");
     mazeModel = generateMaze(currentDifficulty);
     resetProgress();
     window.SoundDraw.clearCanvas(false);
@@ -467,6 +481,7 @@
   }
 
   function deactivate() {
+    if (active) emitAttemptReset("exit");
     active = false;
     resetProgress();
     mazeModel = null;
@@ -568,7 +583,7 @@
   };
 
   stage.addEventListener("pointermove", event => {
-    if (syntheticPointerEvents.has(event)) return;
+    if (syntheticPointerEvents.has(event) || !event.isPrimary) return;
     if (!active || !runActive || complete) return;
 
     const state = window.SoundDraw.getState();
@@ -612,16 +627,16 @@
     stage.dispatchEvent(synthetic);
   }, { capture: true, passive: false });
 
-  stage.addEventListener("pointerdown", () => {
-    if (!active) return;
+  stage.addEventListener("pointerdown", event => {
+    if (!active || !event.isPrimary) return;
     resetResumeControl();
     previousVoiceActive = window.SoundDraw.getState().voiceActive;
   }, { capture: true });
-  stage.addEventListener("pointerup", () => {
-    if (active) resetResumeControl();
+  stage.addEventListener("pointerup", event => {
+    if (active && event.isPrimary) resetResumeControl();
   }, { capture: true });
-  stage.addEventListener("pointercancel", () => {
-    if (active) resetResumeControl();
+  stage.addEventListener("pointercancel", event => {
+    if (active && event.isPrimary) resetResumeControl();
   }, { capture: true });
 
   function monitorVoiceState() {
@@ -669,7 +684,12 @@
     startLayer.classList.remove("hidden");
   });
 
+  // 진행 중에 무대 크기가 바뀌면 미로 좌표가 달라지므로 기록과 함께 초록점에서 다시 시작한다.
   addEventListener("sounddraw:resize", () => {
-    if (active && mazeModel) drawMaze();
+    if (!active || !mazeModel) return;
+    const before = geometry && { width: geometry.width, height: geometry.height };
+    drawMaze();
+    const resized = before && (Math.abs(geometry.width - before.width) > 2 || Math.abs(geometry.height - before.height) > 2);
+    if (resized && hasProgress && !complete) resetAttempt(true, "resize", "화면 크기가 바뀌어 초록점에서 다시 시작해요");
   });
 })();

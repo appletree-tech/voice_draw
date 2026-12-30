@@ -18,6 +18,7 @@
   const demoPitch = $("demoPitch");
   const colorMode = $("colorMode");
   const colorModeOutput = $("colorModeOutput");
+  const micResume = $("micResume");
   const median = PitchDetector.createMedian(5);
 
   const TOUCH_OFFSET_Y = 60;
@@ -58,6 +59,8 @@
   let analyser = null;
   let samples = null;
   let micRunning = false;
+  // 마이크가 켜진 채 화면을 떠났으면 돌아왔을 때 "다시 켜기" 버튼을 보인다.
+  let micResumeNeeded = false;
   let demoMode = false;
   let lastPitchAt = 0;
   let activeColorMode = COLOR_MODE_CONTINUOUS;
@@ -79,6 +82,8 @@
   let octaveCandidate = null;
   let octaveCandidateCount = 0;
   let goldPattern = null;
+  // 화면 크기가 줄어 잘려 나간 부분까지 담아 두는 그림 사본: { canvas, width, height }(CSS 픽셀)
+  let preserved = null;
   const undoStack = [];
 
   function clamp(value, min, max) {
@@ -139,14 +144,31 @@
     segmentActive = false;
   }
 
+  function drawingCopy(width, height, scale) {
+    const copy = document.createElement("canvas");
+    copy.width = Math.round(width * scale);
+    copy.height = Math.round(height * scale);
+    const copyCtx = copy.getContext("2d");
+    copyCtx.setTransform(scale, 0, 0, scale, 0, 0);
+    return { canvas: copy, ctx: copyCtx, width, height };
+  }
+
+  // 지금 그림을 preserved 위에 덮어 쓴다. preserved에는 화면 밖으로 잘린 부분이 남아 있다.
+  function preserveDrawing() {
+    const width = canvas.width / dpr;
+    const height = canvas.height / dpr;
+    const next = drawingCopy(Math.max(width, preserved?.width || 0), Math.max(height, preserved?.height || 0), dpr);
+    if (preserved) next.ctx.drawImage(preserved.canvas, 0, 0, preserved.width, preserved.height);
+    next.ctx.clearRect(0, 0, width, height);
+    next.ctx.drawImage(canvas, 0, 0, width, height);
+    preserved = { canvas: next.canvas, width: next.width, height: next.height };
+  }
+
+  // 회전·창 크기 변경 때 그림을 늘리지 않고 원래 크기 그대로 둔다(작아지면 잘리고, 커지면 되살아남).
   function resizeDrawingCanvas(preserve = true) {
     const rect = stage.getBoundingClientRect();
-    const old = preserve && canvas.width ? document.createElement("canvas") : null;
-    if (old) {
-      old.width = canvas.width;
-      old.height = canvas.height;
-      old.getContext("2d").drawImage(canvas, 0, 0);
-    }
+    if (preserve && canvas.width) preserveDrawing();
+    else preserved = null;
 
     dpr = Math.max(1, Math.min(devicePixelRatio || 1, 2));
     canvas.width = Math.round(rect.width * dpr);
@@ -155,30 +177,54 @@
     canvas.style.height = rect.height + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
-    if (old) {
-      ctx.drawImage(old, 0, 0, old.width, old.height, 0, 0, rect.width, rect.height);
-    }
+    if (preserved) ctx.drawImage(preserved.canvas, 0, 0, preserved.width, preserved.height);
     goldPattern = createGoldPattern();
     dispatchEvent(new CustomEvent("sounddraw:resize", {
       detail: { width: rect.width, height: rect.height, dpr }
     }));
   }
 
+  // 실행 취소용 스냅숏. toBlob은 지금 그림을 바로 복사하고 PNG 인코딩은 주 스레드 밖에서 하므로
+  // toDataURL처럼 획을 시작할 때마다 화면이 멈추지 않는다. 게임 중에는 실행 취소가 없으므로 찍지 않는다.
   function snapshot() {
-    undoStack.push(canvas.toDataURL("image/png"));
+    if (window.SoundDrawGame?.active) return;
+    const blob = new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    undoStack.push({ blob, dpr });
     if (undoStack.length > 18) undoStack.shift();
   }
 
-  function restore(url) {
-    const image = new Image();
-    image.onload = () => {
+  // 스냅숏을 찍은 때의 CSS 크기로 되돌린다(화면 크기가 바뀌었어도 늘리지 않음).
+  async function drawSnapshot(entry) {
+    const blob = await entry.blob;
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
       const rect = stage.getBoundingClientRect();
+      const width = image.width / entry.dpr;
+      const height = image.height / entry.dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, rect.width, rect.height);
-      ctx.drawImage(image, 0, 0, rect.width, rect.height);
+      ctx.drawImage(image, 0, 0, width, height);
+      preserved = null;
+      // 더 큰 화면에서 찍은 스냅숏이면 지금 화면 밖 부분도 남겨 둔다.
+      if (width > rect.width + 1 || height > rect.height + 1) {
+        const copy = drawingCopy(width, height, entry.dpr);
+        copy.ctx.drawImage(image, 0, 0, width, height);
+        preserved = { canvas: copy.canvas, width, height };
+      }
       resetStroke();
-    };
-    image.src = url;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // 실행 취소를 연달아 눌러도 누른 순서대로 되돌린다.
+  let restoring = Promise.resolve();
+  function restore(entry) {
+    restoring = restoring.then(() => drawSnapshot(entry)).catch(error => console.error("Undo failed", error));
   }
 
   function clearCanvas(push = true) {
@@ -186,6 +232,7 @@
     const rect = stage.getBoundingClientRect();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
+    preserved = null;
     resetStroke();
   }
 
@@ -341,6 +388,29 @@
     samples = null;
   }
 
+  function showMicResume(message) {
+    micResume.textContent = message;
+    micResume.classList.remove("hidden");
+  }
+
+  function hideMicResume() {
+    micResume.classList.add("hidden");
+  }
+
+  // 다른 앱이 마이크를 가져가거나 장치가 빠지면 트랙이 끝난다.
+  function handleTrackEnded(track) {
+    if (!micRunning || !stream?.getAudioTracks().includes(track)) return;
+    stopMicrophone(true);
+    showMicResume("마이크가 끊겼어요. 눌러서 다시 켜기");
+  }
+
+  // 전화 수신 등으로 오디오가 멈추면(iOS의 interrupted 포함) 다시 켜는 버튼을 보인다.
+  function handleAudioStateChange(event) {
+    if (event.target !== audioContext || !micRunning || audioContext.state === "running") return;
+    stopMicrophone(false);
+    showMicResume("마이크가 끊겼어요. 눌러서 다시 켜기");
+  }
+
   function streamReusable() {
     const tracks = stream?.getAudioTracks?.() || [];
     return tracks.length > 0 && tracks.every(track => track.readyState === "live");
@@ -365,13 +435,17 @@
           },
           video: false
         });
+        stream.getAudioTracks().forEach(track => {
+          track.addEventListener("ended", () => handleTrackEnded(track), { once: true });
+        });
       }
       stream.getAudioTracks().forEach(track => { track.enabled = true; });
 
       if (!audioContext || audioContext.state === "closed") {
         audioContext = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+        audioContext.addEventListener("statechange", handleAudioStateChange);
       }
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state !== "running") await audioContext.resume();
       teardownAudioGraph();
       audioSource = audioContext.createMediaStreamSource(stream);
       analyser = audioContext.createAnalyser();
@@ -380,6 +454,8 @@
       audioSource.connect(analyser);
       samples = new Float32Array(analyser.fftSize);
       micRunning = true;
+      micResumeNeeded = false;
+      hideMicResume();
       $("mic").textContent = "마이크 중지";
       startLayer.classList.add("hidden");
       return true;
@@ -392,6 +468,7 @@
   }
 
   function stopMicrophone(release = false) {
+    hideMicResume();
     teardownAudioGraph();
     if (release) {
       stream?.getTracks().forEach(track => track.stop());
@@ -520,7 +597,12 @@
     requestAnimationFrame(audioLoop);
   }
 
+  // 한 손가락만 따른다. 두 번째 손가락·손바닥(주 포인터가 아님)은 그림과 게임 진행에 끼어들지 않는다.
   stage.addEventListener("pointerdown", event => {
+    if (!event.isPrimary) {
+      event.preventDefault();
+      return;
+    }
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
     const nextPoint = point(event);
@@ -536,7 +618,7 @@
   });
 
   stage.addEventListener("pointermove", event => {
-    if (!touching) return;
+    if (!touching || !event.isPrimary) return;
     event.preventDefault();
     touchPoint = point(event);
     showCursor(touchPoint);
@@ -557,6 +639,7 @@
   });
 
   function endTouch(event) {
+    if (!event.isPrimary) return;
     event.preventDefault();
     if (touching && window.SoundDrawGame?.active) {
       window.SoundDrawGame.onPointerUp(touchPoint, brushSize);
@@ -620,14 +703,35 @@
 
   addEventListener("resize", () => resizeDrawingCanvas(true), { passive: true });
   addEventListener("orientationchange", () => setTimeout(() => resizeDrawingCanvas(true), 150));
+  // 앱을 내리거나 다른 화면으로 가면 마이크를 완전히 끈다(휴대폰의 마이크 사용 표시도 꺼짐).
+  // iOS는 사용자 동작이 있어야 다시 켤 수 있으므로 돌아오면 버튼으로 다시 켠다.
+  function releaseMicrophoneInBackground() {
+    if (micRunning) micResumeNeeded = true;
+    if (micRunning || stream) stopMicrophone(true);
+  }
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      if (touching && window.SoundDrawGame?.active) window.SoundDrawGame.onPointerUp(touchPoint, brushSize);
       touching = false;
       resetStroke();
       cursor.style.opacity = "0";
+      releaseMicrophoneInBackground();
+    } else if (micResumeNeeded) {
+      micResumeNeeded = false;
+      showMicResume("마이크 다시 켜기");
     }
   });
-  addEventListener("pagehide", () => stopMicrophone(true), { once: true });
+  addEventListener("pagehide", releaseMicrophoneInBackground);
+  addEventListener("pageshow", event => {
+    if (!event.persisted || !micResumeNeeded) return;
+    micResumeNeeded = false;
+    showMicResume("마이크 다시 켜기");
+  });
+  // 버튼 누름이 그리기 터치로 처리되지 않게 무대까지 전달하지 않는다.
+  micResume.addEventListener("pointerdown", event => event.stopPropagation());
+  micResume.addEventListener("pointerup", event => event.stopPropagation());
+  micResume.addEventListener("click", () => startMicrophone());
 
   window.SoundDraw = {
     startMicrophone,
