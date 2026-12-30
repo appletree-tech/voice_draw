@@ -261,7 +261,8 @@
           elapsedMs,
           pathLength: goal.pathLength,
           turns: goal.turns,
-          deadEnds: goal.deadEnds
+          deadEnds: goal.deadEnds,
+          mazeCode: goal.mazeCode
         }
       }));
     });

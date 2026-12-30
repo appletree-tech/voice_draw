@@ -8,7 +8,7 @@
   <title>Sound Draw</title>
   <link rel="manifest" href="manifest.json?v=29">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=42">
+  <link rel="stylesheet" href="style.css?v=43">
   <link rel="stylesheet" href="ranking.css?v=36">
 </head>
 <body>
@@ -115,6 +115,23 @@
         <small>긴 정답 경로와 많은 회전</small>
       </button>
     </div>
+    <div class="dailyMaze">
+      <div class="dailyMazeHeader"><strong>오늘의 미로</strong><span id="dailyMazeDate"></span></div>
+      <p>오늘은 모두 같은 미로예요. 가족·친구와 기록을 견줘 보세요.</p>
+      <div class="dailyMazeButtons">
+        <button type="button" data-daily-difficulty="easy">쉬움</button>
+        <button type="button" data-daily-difficulty="normal">보통</button>
+        <button type="button" data-daily-difficulty="hard">어려움</button>
+      </div>
+    </div>
+    <form id="mazeCodeForm" class="mazeCodeForm" autocomplete="off">
+      <label for="mazeCodeInput">미로 코드로 열기</label>
+      <div class="mazeCodeInputRow">
+        <input id="mazeCodeInput" type="text" inputmode="text" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="예: E7K2QF">
+        <button id="openMazeCode" type="submit">열기</button>
+      </div>
+      <p id="mazeCodeError" class="saveStatus error" aria-live="polite"></p>
+    </form>
   </section>
 </div>
 
@@ -135,6 +152,11 @@
     <h2 id="mazeResultTitle">미로 탈출!</h2>
     <p id="mazeResultText">랜덤 미로를 완주했어요.</p>
     <p id="personalBest" class="personalBest hidden" aria-live="polite"></p>
+    <div class="mazeCodeRow">
+      <span>미로 코드 <b id="mazeCodeText"></b></span>
+      <button id="copyMazeCode" type="button">복사</button>
+    </div>
+    <p id="mazeCodeStatus" class="saveStatus" aria-live="polite"></p>
     <div class="scoreSaveBox">
       <label for="rankingNickname">닉네임</label>
       <input id="rankingNickname" type="text" maxlength="12" autocomplete="nickname" placeholder="12자 이내">
@@ -249,9 +271,9 @@
 <script src="settings.js?v=41"></script>
 <script src="app.js?v=41"></script>
 <script src="maze-game.js?v=42"></script>
-<script src="practice-mode.js?v=38"></script>
-<script src="random-maze.js?v=41"></script>
-<script src="records.js?v=42"></script>
+<script src="practice-mode.js?v=43"></script>
+<script src="random-maze.js?v=43"></script>
+<script src="records.js?v=43"></script>
 <script type="module" src="ranking.js?v=40"></script>
 </body>
 </html>

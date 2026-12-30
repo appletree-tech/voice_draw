@@ -28,6 +28,7 @@
     if (!isCount(record.b, 0, 100000) || !isCount(record.ms, 0, 86400000)) return null;
     const clean = { at: record.at, d: record.d, b: record.b, ms: record.ms };
     for (const key of ["len", "turns", "dead"]) clean[key] = isCount(record[key], 0, 10000) ? record[key] : 0;
+    if (typeof record.code === "string" && /^[ENH][0-9A-HJKMNP-TV-Z]{5}$/.test(record.code)) clean.code = record.code;
     return clean;
   }
 
@@ -82,11 +83,14 @@
       ms: detail.elapsedMs,
       len: detail.pathLength,
       turns: detail.turns,
-      dead: detail.deadEnds
+      dead: detail.deadEnds,
+      code: detail.mazeCode
     });
     if (!record) return;
     const records = load();
     const previousBest = bestOf(records.maze.filter(item => item.d === record.d));
+    // 같은 코드의 미로(오늘의 미로, 코드로 연 미로)를 다시 했을 때 비교할 이전 기록
+    const sameMazeBest = record.code ? bestOf(records.maze.filter(item => item.code === record.code)) : null;
     records.maze.push(record);
     if (records.maze.length > MAX_MAZE_RECORDS) records.maze.splice(0, records.maze.length - MAX_MAZE_RECORDS);
     save(records);
@@ -96,6 +100,10 @@
       showPersonalBest(`${DIFFICULTIES[record.d]} 미로 첫 기록이에요!`);
     } else if (better(record, previousBest) < 0) {
       showPersonalBest(`개인 최고 기록! 이전 최고: 끊김 ${previousBest.b}회 · ${seconds(previousBest.ms)}`);
+    } else if (sameMazeBest) {
+      showPersonalBest(better(record, sameMazeBest) < 0
+        ? `이 미로 내 기록을 넘었어요! 이전: 끊김 ${sameMazeBest.b}회 · ${seconds(sameMazeBest.ms)}`
+        : `이 미로 내 최고: 끊김 ${sameMazeBest.b}회 · ${seconds(sameMazeBest.ms)}`);
     } else {
       showPersonalBest("");
     }
@@ -157,7 +165,9 @@
     const recent = element("ol", "recordsRecent");
     for (const item of list.slice(-10).reverse()) {
       const row = element("li");
-      row.append(element("span", "", shortDate(item.at)), element("b", "", `끊김 ${item.b}회`), element("span", "", seconds(item.ms)));
+      const when = element("span", "", shortDate(item.at));
+      if (item.code) when.append(element("small", "recordsCode", ` ${item.code}`));
+      row.append(when, element("b", "", `끊김 ${item.b}회`), element("span", "", seconds(item.ms)));
       recent.append(row);
     }
     content.append(element("p", "recordsCaption", "최근 10번"), recent);

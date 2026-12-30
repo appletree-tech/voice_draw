@@ -1,17 +1,17 @@
-const CACHE = "sound-draw-v42-device-records";
+const CACHE = "sound-draw-v43-daily-maze-code";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=42",
+  "./style.css?v=43",
   "./ranking.css?v=36",
   "./design.css?v=36",
   "./pitch.js?v=39",
   "./settings.js?v=41",
   "./app.js?v=41",
   "./maze-game.js?v=42",
-  "./practice-mode.js?v=38",
-  "./random-maze.js?v=41",
-  "./records.js?v=42",
+  "./practice-mode.js?v=43",
+  "./random-maze.js?v=43",
+  "./records.js?v=43",
   "./ranking.js?v=40",
   "./manifest.json?v=29",
   "./icon.svg"
